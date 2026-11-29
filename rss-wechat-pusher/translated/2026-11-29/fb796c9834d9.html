@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>NFS2ROOT：Linux NFS 12年漏洞致攻击者获根权限</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>NFS2ROOT：Linux NFS 12年漏洞致攻击者获根权限</h1>
+<p class="meta">时间：2026-11-29 18:01<br/>来源：securityaffairs.co网站<br/>原文：<a href="https://securityaffairs.com/204204/security/nfs2root-12-year-old-linux-nfs-flaw-gives-attackers-root.html">https://securityaffairs.com/204204/security/nfs2root-12-year-old-linux-nfs-flaw-gives-attackers-root.html</a></p>
+<h2>中文摘要</h2>
+<p>一项代号为NFS2ROOT（CVE-2026-99362）的Linux内核NFS服务器严重漏洞被披露，该漏洞自2014年引入，CVSS评分为9.8，属于关键级别。攻击者可利用此漏洞在未认证的情况下远程获取系统root权限。漏洞存在于NFSv4.1及更高版本中，攻击者通过将回复缓存大小设为零并发送特制请求，可引发堆溢出，进而执行任意代码。法国网络安全局ANSSI的Jérémy Jean发现了该漏洞，并于2026年8月提交了修复补丁。OpenSec也独立发现了该漏洞，并开发了无需人工干预的自动化攻击工具。受影响的系统包括文件服务器、存储设备和Kubernetes节点等。建议立即升级至指定内核版本或应用发行商提供的安全更新，或通过限制TCP 2049端口访问来降低风险。</p>
+<h2>要点</h2>
+<ul>
+<li>CVE-2026-99362 是一个影响Linux NFS服务器的严重漏洞，允许未经身份验证的远程攻击者获得root权限。</li>
+<li>该漏洞源于2014年引入的代码缺陷，利用NFSv4.1协议中的缓冲区溢出实现攻击。</li>
+<li>已公布详细的攻击方法和自动化利用工具，但目前尚未发现该漏洞在野外被实际利用。</li>
+<li>建议通过升级到Linux 6.12.117/6.18.61/7.3.2/7.4-rc1或应用厂商安全补丁来修复漏洞。</li>
+<li>作为临时缓解措施，应限制对NFS服务端口2049的访问，并监控相关系统日志以检测潜在攻击行为。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
