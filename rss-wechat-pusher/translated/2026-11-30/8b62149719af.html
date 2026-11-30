@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Cacti网络监控平台曝零日漏洞，PoC可执行命令</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Cacti网络监控平台曝零日漏洞，PoC可执行命令</h1>
+<p class="meta">时间：2026-11-30 09:10<br/>来源：www.yijinglab.com<br/>原文：<a href="https://www.bleepingcomputer.com/news/security/unpatched-cacti-zero-day-with-public-poc-gives-remote-code-execution/">https://www.bleepingcomputer.com/news/security/unpatched-cacti-zero-day-with-public-poc-gives-remote-code-execution/</a></p>
+<h2>中文摘要</h2>
+<p>网络安全研究者ek0ms savi0r公开了Cacti网络监控平台的一个零日漏洞（CVE-2026-XXXX），该漏洞允许未经身份验证的攻击者通过仅四个HTTP请求执行远程代码。该漏洞源于对访客账户图表示例设置中输入验证不严，导致存储型SQL注入，进而可被用来修改Cacti实时轮询器的配置并执行恶意操作系统命令。攻击者无需有效凭证即可利用此漏洞，且在许多部署中可能获得低权限系统访问权。研究人员已在GitHub上发布概念验证（PoC）代码、技术说明和攻击演示视频。目前，Cacti项目方已确认该漏洞得到修复，并将补丁合并至1.2.31维护分支，建议用户尽快应用更新以保障安全。</p>
+<h2>要点</h2>
+<ul>
+<li>Cacti平台曝出一个未经认证的远程代码执行零日漏洞，可通过4个HTTP请求触发。</li>
+<li>漏洞源于访客账户图表示例设置中的存储型SQL注入，允许攻击者执行任意系统命令。</li>
+<li>研究人员已公开PoC代码及攻击演示，但尚未有实际攻击报告。</li>
+<li>Cacti官方已发布修复补丁至1.2.31维护分支，建议用户及时更新。</li>
+<li>未授权访问可能导致企业网络内其他系统的进一步渗透，尤其因Cacti常存储敏感设备凭证。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
