@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Linux内核重写安全漏洞报告规则</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Linux内核重写安全漏洞报告规则</h1>
+<p class="meta">时间：2026-11-30 18:57<br/>来源：helpnetsecurity.com网站<br/>原文：<a href="https://www.helpnetsecurity.com/2026/11/30/linux-kernels-security-bug-reporting-guide/">https://www.helpnetsecurity.com/2026/11/30/linux-kernels-security-bug-reporting-guide/</a></p>
+<h2>中文摘要</h2>
+<p>Linux kernel项目负责人林纳斯·托瓦尔兹（Linus Torvalds）合并了安全漏洞报告指南的更新，该指南在Linux 7.4-rc5前发布。此次修订旨在统一此前不一致的规定，并明确哪些漏洞可私密上报、如何处理AI发现的漏洞以及报告的具体要求。核心变化包括：将严重且易利用的漏洞纳入私密上报范围；对通过AI工具发现的漏洞采取公开修复流程以加速响应；并为报告者提供了更清晰的提交规范。</p>
+<h2>要点</h2>
+<ul>
+<li>修订后的安全漏洞报告指南明确了需私密上报的严重漏洞标准，即容易被利用、赋予攻击者不应有的权限，并对大量用户构成即时威胁。</li>
+<li>对于由AI辅助发现的漏洞，修复补丁和描述将通过公开流程处理，但报告和复现代码仍需私下发送给维护者，以确保快速响应并避免浪费时间进行无意义的保密期。</li>
+<li>所有报告必须包含受影响版本、问题描述、复现方法及触发条件，仅使用“最新主线”等模糊信息的报告不予受理。</li>
+<li>首次提交漏洞报告者应等待格式确认后再发送后续内容，以保证沟通效率与准确性。</li>
+<li>当两个或更少的维护者负责相关代码时，建议抄送安全团队；同时禁止将任何消息抄送给公共邮件列表。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
