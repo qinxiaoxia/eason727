@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Issuerd：Keycloak 的开源 OpenID 认证替代方案</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Issuerd：Keycloak 的开源 OpenID 认证替代方案</h1>
+<p class="meta">时间：2026-12-01 15:00<br/>来源：helpnetsecurity.com网站<br/>原文：<a href="https://www.helpnetsecurity.com/2026/12/01/issuerd-open-source-keycloak-alternative/">https://www.helpnetsecurity.com/2026/12/01/issuerd-open-source-keycloak-alternative/</a></p>
+<h2>中文摘要</h2>
+<p>Issuerd 是一个用 Rust 编写的开源身份验证服务器，已通过 OpenID 基金会认证，可作为 Keycloak 的免费替代方案。它采用 Apache-2.0 许可证，无需 Java 运行环境，并兼容 Keycloak 的领域模型和管理 API。OpenID 认证涵盖了 11 种配置文件，包括登录、会话管理和注销流程，表明 Issuerd 正确实现了 OpenID Connect 协议。项目在每次发布前都会重新运行全套测试，确保稳定性。迁移至 Issuerd 需要在 Keycloak 旁边搭建新实例并导入配置与用户数据，支持保留密码哈希设置以避免强制重置。作者 Dmitry Andreev 强调需要第二位维护者及第三方安全审计，并建议企业采用试点验证的方式逐步推进生产部署。目前 Issuerd 已在 GitHub 上开放获取。</p>
+<h2>要点</h2>
+<ul>
+<li>Issuerd 是一个通过 OpenID 认证的开源身份认证服务器，可作为 Keycloak 的免费替代品。</li>
+<li>该项目使用 Rust 编写，不依赖 Java，遵循与 Keycloak 相同的领域模型和 API 设计。</li>
+<li>OpenID 认证覆盖 11 种配置文件，确保其协议实现正确性，且所有测试均通过。</li>
+<li>迁移过程需将 Keycloak 的配置和用户数据导入 Issuerd，现有密码可通过保留哈希参数保持可用。</li>
+<li>项目仍需引入第二位维护人及进行独立安全审计，建议企业在关键场景中采取试点方式部署。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
