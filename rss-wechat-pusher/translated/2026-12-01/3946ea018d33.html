@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>GitHub Copilot 为同一代码变更引入多位 AI 审查者</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>GitHub Copilot 为同一代码变更引入多位 AI 审查者</h1>
+<p class="meta">时间：2026-12-01 19:03<br/>来源：helpnetsecurity.com网站<br/>原文：<a href="https://www.helpnetsecurity.com/2026/12/01/github-ai-code-review-agents/">https://www.helpnetsecurity.com/2026/12/01/github-ai-code-review-agents/</a></p>
+<h2>中文摘要</h2>
+<p>GitHub Copilot 推出了一项新的代码审查功能，通过同时使用多个独立的AI评审员来分析同一段代码变更，并整合他们的发现以提供更全面的反馈。这项功能被整合进三个不同层级的服务中：Lite、Balanced 和 Max。每个层级在评审员数量、模型来源和成本上有所不同。测试显示，多模型组合能有效提高漏洞检测率，例如两个模型联合使用比单一模型高出近5%的覆盖率。此外，额外的审核机制能够过滤掉误报，如识别到一个潜在崩溃点后，检查其他文件确认该问题已被处理，从而避免不必要的警告。GitHub预计Max级别将捕捉67%的问题，而Lite和Balanced则分别捕捉57%和61%。</p>
+<h2>要点</h2>
+<ul>
+<li>GitHub Copilot 现已支持同时调用多个AI进行代码审查，整合其独立报告。</li>
+<li>推出了Lite、Balanced与Max三档服务，对应不同的成本、速度和审查深度。</li>
+<li>通过ReviewBench基准测试表明，结合不同模型可提升关键漏洞捕获率约5个百分点。</li>
+<li>Max级平均每份代码留下2条反馈，Lite和Balanced各留下约1条，但审查时间也相应延长至12分钟。</li>
+<li>专家指出AI也可能引入安全风险（如硬编码密钥），强调需人工监督配合自动化工具。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

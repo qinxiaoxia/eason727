@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Anthropic Claude在格密码中发现新漏洞</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Anthropic Claude在格密码中发现新漏洞</h1>
+<p class="meta">时间：2026-12-01 23:23<br/>来源：securityaffairs.co网站<br/>原文：<a href="https://securityaffairs.com/204448/ai/anthropic-claude-discovers-new-weaknesses-in-lattice-cryptography.html">https://securityaffairs.com/204448/ai/anthropic-claude-discovers-new-weaknesses-in-lattice-cryptography.html</a></p>
+<h2>中文摘要</h2>
+<p>Anthropic的AI模型在格密码学领域发现了一些理论上的新弱点，但这些发现不会对当前的加密系统构成实际威胁。这项研究涉及两个美国国家标准与技术研究院（NIST）选定的后量子加密标准：ML-KEM和ML-DSA，它们被用于保护数据和进行数字签名，并于2024年8月成为FIPS标准。尽管研究提出了一种理论上可以在量子计算机上更快地解决某些模块格问题的算法，但该方法仅在远超现实使用规模的巨大密钥尺寸下才显示出优势，在当前常用密钥长度下速度反而更慢。此外，研究人员尝试将其转化为可实践的攻击时也未能成功。因此，专家认为现有加密体系依然安全，无需立即采取行动。不过，Anthropic承认这降低了其对未来基于结构化格的长期安全性信心，并呼吁继续推进后量子加密的迁移、采用混合方案并保持系统的灵活性以应对未来可能出现的漏洞。</p>
+<h2>要点</h2>
+<ul>
+<li>Anthropic的AI发现了Lattice Cryptography中ML-KEM和ML-DSA两种后量子加密标准的理论性弱点，但目前无实际风险。</li>
+<li>新的量子算法理论上能加速破解特定类型的格问题，但在现实中使用的密钥尺寸下反而更慢且不可行。</li>
+<li>研究结果已分享给外部密码学家和美国政府，强调需要持续改进和标准化不同数学方法的公钥算法。</li>
+<li>尽管未找到可利用的实用攻击路径，但研究削弱了对结构化格密码长期安全的信心。</li>
+<li>建议组织继续向后量子加密过渡，采用混合方案和灵活系统以便快速更换算法。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
