@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>WP Rocket高危漏洞遭自动化利用</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>WP Rocket高危漏洞遭自动化利用</h1>
+<p class="meta">时间：2026-12-01 09:23<br/>来源：www.yijinglab.com<br/>原文：<a href="https://www.bleepingcomputer.com/news/security/hackers-exploit-critical-wordpress-wp-rocket-flaw-to-breach-sites/">https://www.bleepingcomputer.com/news/security/hackers-exploit-critical-wordpress-wp-rocket-flaw-to-breach-sites/</a></p>
+<h2>中文摘要</h2>
+<p>WordPress缓存插件WP Rocket曝出高危远程代码执行漏洞CVE-2026-125812，未认证攻击者可利用特定配置下的输入校验缺陷在服务器上执行任意PHP代码。该漏洞影响版本3.15至3.24.1，但需网站启用了CSS背景图片LazyLoad或本地托管Google Fonts等特定功能。安全厂商Patchstack监测到11月25日出现少量人工利用，26日起攻击请求转为自动化，并累计拦截超过2.5万条恶意请求。目前该漏洞已在WP Rocket 3.24.2中修复，建议管理员尽快升级至3.24.2或更高版本；无法立即升级的站点可先关闭相关功能以降低风险。</p>
+<h2>要点</h2>
+<ul>
+<li>WP Rocket 插件存在远程代码执行漏洞 CVE-2026-125812</li>
+<li>未认证攻击者可利用特定功能（如 LazyLoad 或 Google Fonts）进行攻击</li>
+<li>影响版本：3.15 至 3.24.1</li>
+<li>Patchstack 监测到大量自动化攻击请求，累计拦截超2.5万条</li>
+<li>已发布修复版本 WP Rocket 3.24.2，建议及时升级或临时关闭相关功能</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
