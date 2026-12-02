@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Vite+曝两项高危漏洞，开发工具链存在代码执行风险</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Vite+曝两项高危漏洞，开发工具链存在代码执行风险</h1>
+<p class="meta">时间：2026-12-02 09:27<br/>来源：www.yijinglab.com<br/>原文：<a href="https://github.com/advisories/GHSA-p79r-mf8q-r78h">https://github.com/advisories/GHSA-p79r-mf8q-r78h</a></p>
+<h2>中文摘要</h2>
+<p>Vite+，一个由VoidZero Inc.开发的开发工具链，近期曝出两个高危漏洞。第一个漏洞（CVE-2026-137190）允许攻击者通过操纵NPM注册表版本字符串，在开发者本地执行任意代码。该漏洞存在于`vp env use`命令中，当用户在没有项目文件指定版本时，Vite+会从项目目录中的`.npmrc`文件指定的注册表获取最新版本，但未对返回的版本字符串进行验证和转义，导致恶意版本号中可能包含的shell命令被执行。受影响的版本为v0.3.3至v1.5.0，已在v1.5.1版本中修复。第二个漏洞是与之相关的不安全的动态代码评估问题。这些漏洞严重威胁开发者的系统安全。</p>
+<h2>要点</h2>
+<ul>
+<li>漏洞名称：Shell Command Injection via an Unvalidated Registry Version String</li>
+<li>影响产品：Vite+ (VoidZero Inc.)</li>
+<li>影响范围：v0.3.3 至 v1.4.0 及主分支 (main) 版本</li>
+<li>风险等级：高危 (CVSS评分7.0)</li>
+<li>根本原因：未对从外部注册表获取的版本字符串进行安全校验和转义</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
