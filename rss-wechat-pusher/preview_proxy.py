@@ -91,6 +91,10 @@ def to_readable_url(oss_url: str) -> str:
     oss_url = (oss_url or "").strip()
     if not oss_url:
         return ""
+    # 已是可读快照则不再二次创建
+    low = oss_url.lower()
+    if "workbuddy" in low or "/view?" in low or "/view/" in low:
+        return oss_url
     if not preview_proxy_enabled():
         return oss_url
     mapped = to_readable_urls([oss_url])

@@ -197,6 +197,46 @@ def _lookup_existing_summary_url(link: str, published_str: str, extra_days: Opti
     return ""
 
 
+def _is_oss_summary_url(url: str) -> bool:
+    u = (url or "").strip().lower()
+    if not u:
+        return False
+    return "aliyuncs.com" in u or ".oss-" in u or "/oss-" in u
+
+
+def _apply_workbuddy_to_summary_urls(articles: List[Dict[str, Any]]) -> None:
+    """PDF 内中文摘要链接走 Workbuddy 可读快照（与企微推送一致）；已是快照则跳过。"""
+    try:
+        from preview_proxy import preview_proxy_enabled, to_readable_urls
+    except Exception as e:
+        print(f"[每日要点] 无法加载摘要预览: {e}", flush=True)
+        return
+    if not preview_proxy_enabled():
+        return
+    oss_urls = []
+    for a in articles:
+        u = (a.get("summary_url") or "").strip()
+        if _is_oss_summary_url(u):
+            oss_urls.append(u)
+    if not oss_urls:
+        return
+    mapped = to_readable_urls(oss_urls)
+    n = 0
+    for a in articles:
+        u = (a.get("summary_url") or "").strip()
+        readable = mapped.get(u) or ""
+        if readable and readable != u:
+            a["summary_url"] = readable
+            n += 1
+    if n:
+        print(f"[每日要点] 中文摘要已换 Workbuddy 可读链 {n}/{len(oss_urls)}", flush=True)
+    elif oss_urls:
+        print(
+            f"[每日要点] Workbuddy 未返回可读链，PDF 仍为 OSS 原链 x{len(oss_urls)}",
+            flush=True,
+        )
+
+
 def _batch_translate_titles(titles: List[str]) -> Dict[str, str]:
     """批量译标题，返回 {原文: 中文}。Qwen-MT 逐条译；其它模型一次 JSON。"""
     from llm_utils import call_llm_with_fallback, get_llm_providers, is_mt_model
@@ -301,11 +341,15 @@ def _enrich_articles_for_brief(
     attempts = 0
     for a in articles:
         if not a.get("is_english"):
+            a.pop("_need_title_zh", None)
             continue
         extra = [brief_day] if brief_day else []
-        url = _lookup_existing_summary_url(
-            a.get("link") or "", a.get("published_str") or "", extra_days=extra
-        )
+        # 库内已有摘要链优先（可能已是 Workbuddy）；否则查 OSS 原链，最后再补生成
+        url = (a.get("summary_url") or "").strip()
+        if not url:
+            url = _lookup_existing_summary_url(
+                a.get("link") or "", a.get("published_str") or "", extra_days=extra
+            )
         item = {
             "title": a.get("title_orig") or a.get("title") or "",
             "link": a.get("link") or "",
@@ -322,6 +366,7 @@ def _enrich_articles_for_brief(
         ):
             attempts += 1
             try:
+                # _ensure_chinese_body_summary 内部已走 Workbuddy
                 url = _ensure_chinese_body_summary(item, a.get("title") or item["title"]) or ""
             except Exception as e:
                 print(f"[每日要点] 补摘要失败: {e}", flush=True)
@@ -329,6 +374,8 @@ def _enrich_articles_for_brief(
         a["summary_url"] = url or ""
         a.pop("_need_title_zh", None)
 
+    # 复用 OSS 原链时统一换成可读快照（企微推送同逻辑）
+    _apply_workbuddy_to_summary_urls(articles)
     return articles
 
 
