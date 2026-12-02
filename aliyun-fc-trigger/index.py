@@ -88,6 +88,36 @@ def trigger_workflow(workflow_file: str, label: str) -> Tuple[bool, str]:
         return False, msg
 
 
+def _beijing_hour() -> int:
+    try:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+
+        return datetime.now(ZoneInfo("Asia/Shanghai")).hour
+    except Exception:
+        return -1
+
+
+def _resolve_mode(data: Dict[str, Any]) -> str:
+    """
+    解析 poll/timed。
+    北京 6/18 整点固定走轮巡（PDF 与实时档依赖），避免触发器漏配 mode 或误写成 timed
+    后整天只跑定时档、18:00 不出每日要点。
+    """
+    raw = (data.get("mode") or data.get("type") or "").strip().lower()
+    hour = _beijing_hour()
+    # 6/18 固定轮巡：覆盖触发器误配 timed / 空 payload（否则 PDF 与早间实时档会失踪）
+    if hour in (6, 18):
+        return "poll"
+    if raw in ("poll", "rss-push", "realtime"):
+        return "poll"
+    if raw in ("timed", "scheduled", "digest"):
+        return "timed"
+    if hour in (9, 12, 15, 17):
+        return "timed"
+    return raw or "timed"
+
+
 def handler(event, context):
     """
     FC 入口。支持：
@@ -109,13 +139,13 @@ def handler(event, context):
     if isinstance(qs, dict) and qs.get("mode") and not data.get("mode"):
         data["mode"] = qs.get("mode")
 
-    mode = (data.get("mode") or data.get("type") or "timed").strip().lower()
+    mode = _resolve_mode(data)
     if mode in ("poll", "rss-push", "realtime"):
         ok, msg = trigger_workflow(_env("WORKFLOW_POLL", "rss-push.yml"), "轮巡")
     else:
         ok, msg = trigger_workflow(_env("WORKFLOW_TIMED", "rss-push-timed.yml"), "定时")
 
-    result = {"ok": ok, "mode": mode, "message": msg}
+    result = {"ok": ok, "mode": mode, "message": msg, "beijing_hour": _beijing_hour()}
     # HTTP 触发器友好返回
     if data.get("requestContext") or data.get("httpMethod") or "headers" in data:
         return {

@@ -735,8 +735,8 @@ def _notify_wechat_pdf(day: str, pdf_bytes: bytes) -> None:
 
 def maybe_run_end_of_day_brief(slot, conn: sqlite3.Connection, mode: str = None) -> None:
     """
-    北京 18:00 轮巡结束后出 PDF（覆盖当天最后入库/实时推送）。
-    17:30 定时档不再自动发 PDF。可用 GENERATE_DAILY_BRIEF=1 强制；同日已推过则跳过。
+    北京 18:00 整点跑完后出 PDF（不依赖必须是 poll，避免 FC 误触发 timed 时整天无 PDF）。
+    17:30 定时档不自动发。可用 GENERATE_DAILY_BRIEF=1 强制；同日已推过则跳过。
     """
     force = (os.getenv("GENERATE_DAILY_BRIEF") or "").strip().lower() in (
         "1",
@@ -751,8 +751,9 @@ def maybe_run_end_of_day_brief(slot, conn: sqlite3.Connection, mode: str = None)
         hour = datetime.now(ZoneInfo("Asia/Shanghai")).hour
     except Exception:
         hour = -1
-    is_evening_poll = (mode or "").strip().lower() == "poll" and hour == 18
-    if not force and not is_evening_poll:
+    # 18 点无论 poll/scheduled 都出（FC 若把 18:00 打成 timed 也能兜底）
+    is_evening_slot = hour == 18
+    if not force and not is_evening_slot:
         return
     if (os.getenv("DAILY_BRIEF_ENABLED", "1") or "1").strip().lower() in (
         "0",
@@ -762,7 +763,8 @@ def maybe_run_end_of_day_brief(slot, conn: sqlite3.Connection, mode: str = None)
     ):
         return
     try:
-        generate_daily_brief(conn=conn, notify_wechat=True)
+        day = (os.getenv("DAILY_BRIEF_DATE") or "").strip() or None
+        generate_daily_brief(day, conn=conn, notify_wechat=True)
     except Exception as e:
         print(f"[每日要点] 生成失败: {e}", flush=True)
 

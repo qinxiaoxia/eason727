@@ -3,8 +3,17 @@
 name: RSS Push Timed
 
 on:
-  # 上述时刻由 Zeabur 按北京时间触发 workflow_dispatch，不用 GitHub schedule
+  # 上述时刻由阿里云 FC 按北京时间触发 workflow_dispatch，不用 GitHub schedule
   workflow_dispatch:
+    inputs:
+      generate_daily_brief:
+        description: "强制生成并推送每日要点 PDF（补发用）"
+        required: false
+        default: "false"
+      brief_date:
+        description: "补发日期 YYYY-MM-DD（可空=今天）"
+        required: false
+        default: ""
 
 jobs:
   push:
@@ -64,11 +73,21 @@ jobs:
           RSS_PUSH_MODE: scheduled
           # 与仅按时钟判断相比，显式标记「本轮为定时汇总」，延迟错过 slot 窗口时仍能走定时档逻辑
           PUSH_SCHEDULED_NOW: "1"
-          # 每日要点改在 18:00 轮巡后发，见 rss-push.yml（避免 17:30/18:00 双发）
+          # 正常由 18:00 自动出 PDF；FC 若误触发本 workflow，下面按小时兜底
           GENERATE_DAILY_BRIEF: ${{ secrets.GENERATE_DAILY_BRIEF }}
+          DAILY_BRIEF_DATE: ${{ github.event.inputs.brief_date }}
         run: |
           cd rss-wechat-pusher
           cp config.example.py config.py
+          HOUR=$(TZ=Asia/Shanghai date +%H)
+          # 输入强制 / Secret / 北京 18 点：均出每日要点（防 FC 把 18:00 打成 timed 后无 PDF）
+          if [ "${{ github.event.inputs.generate_daily_brief }}" = "true" ]; then
+            export GENERATE_DAILY_BRIEF=1
+          fi
+          if [ -z "$GENERATE_DAILY_BRIEF" ] && [ "$HOUR" = "18" ]; then
+            export GENERATE_DAILY_BRIEF=1
+          fi
+          echo "RSS_PUSH_MODE=$RSS_PUSH_MODE HOUR=$HOUR GENERATE_DAILY_BRIEF=${GENERATE_DAILY_BRIEF:-} DAILY_BRIEF_DATE=${DAILY_BRIEF_DATE:-}"
           python main.py
 
       - name: Commit pushed state

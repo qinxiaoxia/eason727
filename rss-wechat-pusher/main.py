@@ -2100,7 +2100,10 @@ def main():
             "yes",
             "on",
         ):
-            generate_daily_brief(conn=conn, notify_wechat="--no-notify" not in sys.argv)
+            brief_day = (os.getenv("DAILY_BRIEF_DATE") or "").strip() or None
+            generate_daily_brief(
+                brief_day, conn=conn, notify_wechat="--no-notify" not in sys.argv
+            )
         else:
             maybe_run_end_of_day_brief(
                 slot if mode == "scheduled" or force_timed_digest else None,
