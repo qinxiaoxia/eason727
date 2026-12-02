@@ -61,6 +61,8 @@ jobs:
           VULN_PUSH_FILTER: ${{ secrets.VULN_PUSH_FILTER }}
           VULN_COMPONENT_WHITELIST: ${{ secrets.VULN_COMPONENT_WHITELIST }}
           VULN_SEVERITY_EXTRA: ${{ secrets.VULN_SEVERITY_EXTRA }}
+          SOFT_CATEGORY_FILTER: ${{ secrets.SOFT_CATEGORY_FILTER }}
+          SOFT_PUSH_EXTRA_KEYWORDS: ${{ secrets.SOFT_PUSH_EXTRA_KEYWORDS }}
           # 英文摘要外链：阿里云 OSS（桶公共读）
           OSS_ACCESS_KEY_ID: ${{ secrets.OSS_ACCESS_KEY_ID }}
           OSS_ACCESS_KEY_SECRET: ${{ secrets.OSS_ACCESS_KEY_SECRET }}
