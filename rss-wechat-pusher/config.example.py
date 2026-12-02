@@ -157,6 +157,15 @@ VULN_PUSH_FILTER = os.getenv("VULN_PUSH_FILTER", "1").strip().lower() not in (
 # 可选：覆盖默认组件白名单（列表）；不配则用 vuln_push_filter 内置（含 PHP/Spring/Nginx 等）
 # VULN_COMPONENT_WHITELIST = ["php", "spring", "nginx"]
 
+# 新闻/赛事/AI 四类：默认仅进每日 PDF；国家重点、重大AI、全国/顶级赛才发企微
+# SOFT_CATEGORY_FILTER=0 关闭；SOFT_PUSH_EXTRA_KEYWORDS 逗号追加放行词
+SOFT_CATEGORY_FILTER = os.getenv("SOFT_CATEGORY_FILTER", "1").strip().lower() not in (
+    "0",
+    "false",
+    "no",
+    "off",
+)
+
 # 公众号噪声：规则未命中时用分类模型复核是否属网安/AI 情报（见 classifier.exclusion_reason）
 # 环境变量 NOISE_LLM_REVIEW=0 关闭；=all 时对全部 RSS 源复核
 NOISE_LLM_REVIEW = os.getenv("NOISE_LLM_REVIEW", "").strip().lower() not in ("0", "false", "no", "off")

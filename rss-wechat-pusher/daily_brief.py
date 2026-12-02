@@ -60,14 +60,19 @@ def _beijing_day_from_pushed_at(ts: str) -> str:
 
 
 def _pushed_links_on_beijing_day(conn: sqlite3.Connection, day: str) -> set:
-    """当天（北京）真正发到企微的链接（不含 vuln_filtered 等仅标记跳过）。"""
+    """
+    当天（北京）应进日报的链接：
+      - realtime / scheduled：已发企微
+      - digest_only：新闻/赛事/AI 四类日常稿（不发企微，只进 PDF）
+    不含 vuln_filtered / dedup_skip 等。
+    """
     try:
         cur = conn.execute("PRAGMA table_info(pushed)")
         cols = {row[1] for row in cur.fetchall()}
         if "push_type" in cols:
             cur = conn.execute(
                 "SELECT link, pushed_at, push_type FROM pushed "
-                "WHERE COALESCE(push_type,'') IN ('','realtime','scheduled')"
+                "WHERE COALESCE(push_type,'') IN ('','realtime','scheduled','digest_only')"
             )
             rows = [(a, b) for a, b, _t in cur.fetchall()]
         else:
@@ -86,8 +91,8 @@ def _pushed_links_on_beijing_day(conn: sqlite3.Connection, day: str) -> set:
 
 def _articles_for_day(conn: sqlite3.Connection, day: str) -> List[Dict[str, Any]]:
     """
-    日报只收录「北京当天已向企微推送过」的文章（pushed 表），
-    不含仅入库未推送的条目。
+    日报收录：当天已发企微 + digest_only（四类日常不推、只进 PDF）。
+    不含 vuln_filtered 等。
     """
     pushed_links = _pushed_links_on_beijing_day(conn, day)
     if not pushed_links:

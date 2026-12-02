@@ -2058,6 +2058,31 @@ def main():
                     )
                 conn.commit()
                 print(f"[漏洞过滤] 本轮跳过 {len(vuln_skipped)} 条漏洞（已入库，不发企微）", flush=True)
+            # 新闻/赛事/AI 四类：默认仅进日报 PDF；国家重点/重大AI/全国赛才发企微
+            try:
+                from soft_category_filter import filter_timed_items_for_soft_categories
+
+                row_items, soft_skipped = filter_timed_items_for_soft_categories(row_items)
+            except Exception as e:
+                print(f"[软推送] 加载失败，按原样推送: {e}", flush=True)
+                soft_skipped = []
+            if soft_skipped:
+                now_soft = datetime.now().isoformat()
+                for item in soft_skipped:
+                    conn.execute(
+                        "INSERT OR IGNORE INTO pushed (link, pushed_at, push_type) VALUES (?, ?, ?)",
+                        (item["link"], now_soft, "digest_only"),
+                    )
+                    reason = item.get("_soft_skip_reason") or "仅日报"
+                    print(
+                        f"[软推送] 仅日报: {(item.get('title') or '')[:48]} ({reason})",
+                        flush=True,
+                    )
+                conn.commit()
+                print(
+                    f"[软推送] 本轮 {len(soft_skipped)} 条进 PDF、不发企微",
+                    flush=True,
+                )
             if row_items:
                 by_cat = {}
                 for item in row_items:
@@ -2071,11 +2096,14 @@ def main():
                     )
                 conn.commit()
                 print(f"定时推送 {len(row_items)} 条")
-            elif force_timed_digest and not vuln_skipped:
+            elif force_timed_digest and not vuln_skipped and not soft_skipped:
                 hint = "（含昨天）" if include_yesterday else ""
                 print(f"定时推送: 0 条{hint}（无待推送文章，可能已推送过）")
-            elif force_timed_digest and vuln_skipped and not row_items:
-                print("定时推送: 0 条（待推漏洞均被过滤）", flush=True)
+            elif force_timed_digest and (vuln_skipped or soft_skipped) and not row_items:
+                print(
+                    f"定时推送: 0 条（过滤后无企微推送；漏洞跳过 {len(vuln_skipped)}，仅日报 {len(soft_skipped)}）",
+                    flush=True,
+                )
         elif force_timed_digest:
             hint = "（含昨天）" if include_yesterday else ""
             print(f"定时推送: 0 条{hint}（无待推送文章，可能已推送过）")
