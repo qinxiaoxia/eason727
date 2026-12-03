@@ -309,7 +309,7 @@ def _enrich_articles_for_brief(
     *,
     brief_day: str = "",
     ensure_missing_summary: bool = True,
-    ensure_limit: int = 8,
+    ensure_limit: int = 20,
 ) -> List[Dict[str, Any]]:
     """
     英文标题译成中文；英文稿附「原文 + 中文摘要」链接（优先复用 OSS，缺失时少量补生成）。
@@ -583,35 +583,15 @@ def build_pdf_bytes(day: str, brief: Dict[str, Any], articles: List[Dict[str, An
         spaceAfter=3,
     )
 
-    def _esc(text: str) -> str:
-        return (
+    def p(text: str, style=body_s):
+        t = (
             (text or "")
             .replace("&", "&amp;")
             .replace("<", "&lt;")
             .replace(">", "&gt;")
             .replace("\n", "<br/>")
         )
-
-    def p(text: str, style=body_s):
-        return Paragraph(_esc(text), style)
-
-    def p_links(parts: List[Tuple[str, str]], style=small_s):
-        """
-        可点击短链（企微 PDF 点超长 URL 常被截断，Workbuddy 就会报
-        「仅支持 *.aliyuncs.com」）。parts: [(显示名, url), ...]
-        """
-        bits = []
-        for label, url in parts:
-            u = (url or "").strip()
-            if not u:
-                continue
-            href = u.replace("&", "&amp;").replace('"', "%22")
-            bits.append(
-                f'<link href="{href}" color="blue"><u>{_esc(label)}</u></link>'
-            )
-        if not bits:
-            return None
-        return Paragraph("　".join(bits), style)
+        return Paragraph(t, style)
 
     story = [
         p(f"网安情报每日要点（{day}）", title_s),
@@ -636,18 +616,14 @@ def build_pdf_bytes(day: str, brief: Dict[str, Any], articles: List[Dict[str, An
         story.append(p(f"【{cat}】{len(rows)} 条", h_s))
         for a in rows[:40]:
             story.append(p(f"· {a['title']}", body_s))
-            link_parts: List[Tuple[str, str]] = []
             if a.get("link"):
-                # 英文稿 / 有摘要：原文 + 中文摘要；中文稿：只给原文
+                # 英文稿：原文 + 中文摘要；中文稿：只给原文链接
                 if a.get("is_english") or a.get("summary_url"):
-                    link_parts.append(("原文", a["link"]))
+                    story.append(p(f"原文：{a['link']}", small_s))
                     if a.get("summary_url"):
-                        link_parts.append(("中文摘要", a["summary_url"]))
+                        story.append(p(f"中文摘要：{a['summary_url']}", small_s))
                 else:
-                    link_parts.append(("原文", a["link"]))
-            lp = p_links(link_parts, small_s)
-            if lp is not None:
-                story.append(lp)
+                    story.append(p(a["link"], small_s))
 
     story.append(Spacer(1, 8))
     story.append(p("— 由 RSS 推送机器人自动生成 —", small_s))
@@ -703,20 +679,9 @@ def generate_daily_brief(
             print(f"[每日要点] 未配置 OSS，已写本地 {local}", flush=True)
 
         if notify_wechat:
-            renotify = (os.getenv("DAILY_BRIEF_RENOTIFY") or "").strip().lower() in (
-                "1",
-                "true",
-                "yes",
-                "on",
-            )
-            # 显式补发某一天时允许重推企微（修链接等）
-            if (os.getenv("DAILY_BRIEF_DATE") or "").strip():
-                renotify = True
-            if _already_notified_brief(conn, day) and not renotify:
+            if _already_notified_brief(conn, day):
                 print(f"[每日要点] {day} 今日已推过 PDF，跳过重复发送", flush=True)
             else:
-                if renotify and _already_notified_brief(conn, day):
-                    print(f"[每日要点] {day} 强制重推 PDF（补发/RENOTIFY）", flush=True)
                 _notify_wechat_pdf(day, pdf_bytes)
                 _mark_brief_notified(conn, day)
 

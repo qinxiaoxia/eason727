@@ -1177,21 +1177,59 @@ def _is_yijinglab_item(item: dict) -> bool:
     return "yijinglab" in author
 
 
+# 常见外媒/英文源：即使标题已是中文（蚁景转载、库内已译）也出中文摘要
+_EN_SUMMARY_HOST_HINTS = (
+    "securityaffairs.com",
+    "helpnetsecurity.com",
+    "bleepingcomputer.com",
+    "thehackernews.com",
+    "krebsonsecurity.com",
+    "therecord.media",
+    "cybersecuritynews.com",
+    "grahamcluley.com",
+    "darkreading.com",
+    "zdnet.com",
+    "techcrunch.com",
+    "arstechnica.com",
+    "reuters.com",
+    "bloomberg.com",
+    "wired.com",
+    "en.yna.co.kr",
+    "english.radio.cz",
+)
+
+
+def _link_looks_foreign_english(link: str) -> bool:
+    host = ""
+    try:
+        from urllib.parse import urlparse
+
+        host = (urlparse(link or "").netloc or "").lower()
+    except Exception:
+        host = (link or "").lower()
+    if not host:
+        return False
+    return any(h in host for h in _EN_SUMMARY_HOST_HINTS)
+
+
 def _needs_chinese_body_summary(item: dict, title: str = "") -> bool:
     """
     是否应生成中文摘要外链。
     标题为英文时：要。
-    蚁景日报拆条：标题往往已是中文，但 item.link 指向外媒英文原文 → 仍要做摘要。
+    外媒英文域名 / 蚁景外链英文原文：即使标题已中文也要。
     """
     t = (title or item.get("title") or "").strip()
     if not t:
         return False
     if _should_translate_title(t):
         return True
+    link = (item.get("link") or "").strip()
+    if _link_looks_foreign_english(link):
+        return True
     if not _is_yijinglab_item(item):
         return False
-    link = (item.get("link") or "").strip().lower()
-    if not link or "yijinglab.com" in link:
+    low = link.lower()
+    if not low or "yijinglab.com" in low:
         return False
     return True
 
@@ -1394,17 +1432,48 @@ def _parse_body_summary_json(raw: str):
     try:
         data = json.loads(text)
     except json.JSONDecodeError:
-        return None
-    if not isinstance(data, dict):
-        return None
-    summary = (data.get("summary") or "").strip()
-    bullets = data.get("bullets") or []
-    if not isinstance(bullets, list):
-        bullets = []
-    bullets = [str(x).strip() for x in bullets if str(x).strip()][:5]
-    if not summary or not _has_chinese(summary) or _looks_like_llm_refusal(summary):
-        return None
-    return summary, bullets
+        data = None
+    if isinstance(data, dict):
+        summary = (data.get("summary") or "").strip()
+        bullets = data.get("bullets") or []
+        if not isinstance(bullets, list):
+            bullets = []
+        bullets = [str(x).strip() for x in bullets if str(x).strip()][:5]
+        if summary and _has_chinese(summary) and not _looks_like_llm_refusal(summary):
+            return summary, bullets
+    # 模型偶发不回 JSON：整段中文也当作摘要
+    plain = raw.strip().strip("`").strip()
+    if (
+        plain
+        and _has_chinese(plain)
+        and not _looks_like_llm_refusal(plain)
+        and len(plain) >= 40
+        and not plain.lstrip().startswith("{")
+    ):
+        return plain[:2000], []
+    return None
+
+
+def _fallback_zh_summary_from_text(title: str, text: str) -> str:
+    """JSON 摘要失败时：用翻译链路把标题+RSS/残文压成中文摘要。"""
+    from llm_utils import call_llm_with_fallback, get_llm_providers
+
+    if not get_llm_providers("translate") and not get_llm_providers():
+        return ""
+    blob = f"标题：{title}\n\n{(text or '').strip()[:1800]}"
+    raw = call_llm_with_fallback(
+        [{"role": "user", "content": blob}],
+        max_tokens=700,
+        system=(
+            "你是网安中文编辑。根据给定英文标题与片段写 150～300 字简体中文摘要。"
+            "只输出摘要正文，不要 JSON、不要标题、不要免责声明。"
+        ),
+        purpose="translate",
+    )
+    s = (raw or "").strip()
+    if s and _has_chinese(s) and not _looks_like_llm_refusal(s):
+        return s[:2000]
+    return ""
 
 
 def _render_summary_html(
@@ -1521,15 +1590,28 @@ def _ensure_chinese_body_summary(item: dict, display_title: str) -> str:
     if not get_llm_providers():
         return ""
     user = f"标题：{title}\n\n正文：\n{body[:8000]}"
-    raw = call_llm_with_fallback(
-        [{"role": "user", "content": user}],
-        max_tokens=900,
-        system=_BODY_SUMMARY_SYSTEM,
-    )
-    parsed = _parse_body_summary_json(raw or "")
+    parsed = None
+    for attempt in range(3):
+        raw = call_llm_with_fallback(
+            [{"role": "user", "content": user}],
+            max_tokens=900,
+            system=_BODY_SUMMARY_SYSTEM,
+        )
+        parsed = _parse_body_summary_json(raw or "")
+        if parsed:
+            break
+        print(
+            f"[摘要] LLM 解析失败 retry {attempt + 1}/3: {title[:40]}",
+            flush=True,
+        )
     if not parsed:
-        print(f"[摘要] LLM 解析失败: {title[:40]}", flush=True)
-        return ""
+        fb = _fallback_zh_summary_from_text(title, body)
+        if fb:
+            print(f"[摘要] 使用翻译兜底摘要: {title[:40]}", flush=True)
+            parsed = (fb, [])
+        else:
+            print(f"[摘要] LLM 与兜底均失败: {title[:40]}", flush=True)
+            return ""
     summary, bullets = parsed
     if _is_junk_web_text(summary, title) or _summary_html_looks_junk(summary, title):
         print(f"[摘要] LLM 仍输出 Cookie/无效内容，丢弃: {title[:40]}", flush=True)
@@ -2067,6 +2149,17 @@ def main():
                 print(f"[软推送] 加载失败，按原样推送: {e}", flush=True)
                 soft_skipped = []
             if soft_skipped:
+                # 仅日报的英文稿仍生成中文摘要（供 PDF / 知识库），不发企微
+                for item in soft_skipped:
+                    try:
+                        t = (item.get("title") or "").strip()
+                        if t and _needs_chinese_body_summary(item, t):
+                            _ensure_chinese_body_summary(item, t)
+                    except Exception as e:
+                        print(
+                            f"[软推送] 预生成摘要失败: {(item.get('title') or '')[:40]} ({e})",
+                            flush=True,
+                        )
                 now_soft = datetime.now().isoformat()
                 for item in soft_skipped:
                     conn.execute(
