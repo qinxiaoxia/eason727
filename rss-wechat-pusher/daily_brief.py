@@ -703,9 +703,20 @@ def generate_daily_brief(
             print(f"[每日要点] 未配置 OSS，已写本地 {local}", flush=True)
 
         if notify_wechat:
-            if _already_notified_brief(conn, day):
+            renotify = (os.getenv("DAILY_BRIEF_RENOTIFY") or "").strip().lower() in (
+                "1",
+                "true",
+                "yes",
+                "on",
+            )
+            # 显式补发某一天时允许重推企微（修链接等）
+            if (os.getenv("DAILY_BRIEF_DATE") or "").strip():
+                renotify = True
+            if _already_notified_brief(conn, day) and not renotify:
                 print(f"[每日要点] {day} 今日已推过 PDF，跳过重复发送", flush=True)
             else:
+                if renotify and _already_notified_brief(conn, day):
+                    print(f"[每日要点] {day} 强制重推 PDF（补发/RENOTIFY）", flush=True)
                 _notify_wechat_pdf(day, pdf_bytes)
                 _mark_brief_notified(conn, day)
 

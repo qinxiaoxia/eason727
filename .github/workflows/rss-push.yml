@@ -85,11 +85,13 @@ jobs:
           HOUR=$(TZ=Asia/Shanghai date +%H)
           if [ "${{ github.event.inputs.generate_daily_brief }}" = "true" ]; then
             export GENERATE_DAILY_BRIEF=1
+            # 手动补发：允许覆盖「当日已推过」标记，重发企微 PDF
+            export DAILY_BRIEF_RENOTIFY=1
           fi
           if [ -z "$GENERATE_DAILY_BRIEF" ] && [ "$HOUR" = "18" ]; then
             export GENERATE_DAILY_BRIEF=1
           fi
-          echo "RSS_PUSH_MODE=$RSS_PUSH_MODE HOUR=$HOUR GENERATE_DAILY_BRIEF=${GENERATE_DAILY_BRIEF:-} DAILY_BRIEF_DATE=${DAILY_BRIEF_DATE:-}"
+          echo "RSS_PUSH_MODE=$RSS_PUSH_MODE HOUR=$HOUR GENERATE_DAILY_BRIEF=${GENERATE_DAILY_BRIEF:-} DAILY_BRIEF_DATE=${DAILY_BRIEF_DATE:-} RENOTIFY=${DAILY_BRIEF_RENOTIFY:-}"
           python main.py
 
       - name: Commit pushed state
