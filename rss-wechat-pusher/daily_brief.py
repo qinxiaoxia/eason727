@@ -59,34 +59,64 @@ def _beijing_day_from_pushed_at(ts: str) -> str:
     return dt.astimezone(ZoneInfo("Asia/Shanghai")).strftime("%Y-%m-%d")
 
 
-def _pushed_links_on_beijing_day(conn: sqlite3.Connection, day: str) -> set:
+def _pushed_type_map_on_beijing_day(
+    conn: sqlite3.Connection, day: str, *, for_brief: bool = True
+) -> Dict[str, str]:
     """
-    当天（北京）应进日报的链接：
-      - realtime / scheduled：已发企微
-      - digest_only：新闻/赛事/AI 四类日常稿（不发企微，只进 PDF）
-    不含 vuln_filtered / dedup_skip 等。
+    当天（北京）pushed：link → push_type。
+    for_brief=True 时仅日报收录类型（realtime/scheduled/digest_only）。
     """
     try:
         cur = conn.execute("PRAGMA table_info(pushed)")
         cols = {row[1] for row in cur.fetchall()}
         if "push_type" in cols:
-            cur = conn.execute(
-                "SELECT link, pushed_at, push_type FROM pushed "
-                "WHERE COALESCE(push_type,'') IN ('','realtime','scheduled','digest_only')"
-            )
-            rows = [(a, b) for a, b, _t in cur.fetchall()]
+            if for_brief:
+                cur = conn.execute(
+                    "SELECT link, pushed_at, push_type FROM pushed "
+                    "WHERE COALESCE(push_type,'') IN ('','realtime','scheduled','digest_only')"
+                )
+            else:
+                cur = conn.execute("SELECT link, pushed_at, push_type FROM pushed")
+            rows = cur.fetchall()
         else:
             cur = conn.execute("SELECT link, pushed_at FROM pushed")
-            rows = cur.fetchall()
+            rows = [(a, b, "scheduled") for a, b in cur.fetchall()]
     except Exception:
-        return set()
-    out = set()
-    for link, pushed_at in rows:
+        return {}
+    out: Dict[str, str] = {}
+    for link, pushed_at, ptype in rows:
         if not link:
             continue
-        if _beijing_day_from_pushed_at(pushed_at or "") == day:
-            out.add(link)
+        if _beijing_day_from_pushed_at(pushed_at or "") != day:
+            continue
+        pt = (ptype or "").strip() or "scheduled"
+        # 同一链接多类型时，企微推送优先于仅日报
+        prev = out.get(link) or ""
+        rank = {"realtime": 3, "scheduled": 2, "digest_only": 1, "vuln_filtered": 0}
+        if rank.get(pt, 0) >= rank.get(prev, -1):
+            out[link] = pt
     return out
+
+
+def _beijing_day_push_counts(conn: sqlite3.Connection, day: str) -> Dict[str, int]:
+    """当天各 push_type 计数（含 vuln_filtered，供首页结构数字）。"""
+    counts: Dict[str, int] = {}
+    try:
+        cur = conn.execute("PRAGMA table_info(pushed)")
+        cols = {row[1] for row in cur.fetchall()}
+        if "push_type" not in cols:
+            return counts
+        cur = conn.execute("SELECT link, pushed_at, push_type FROM pushed")
+        for link, pushed_at, ptype in cur.fetchall():
+            if not link:
+                continue
+            if _beijing_day_from_pushed_at(pushed_at or "") != day:
+                continue
+            pt = (ptype or "").strip() or "scheduled"
+            counts[pt] = counts.get(pt, 0) + 1
+    except Exception:
+        return counts
+    return counts
 
 
 def _articles_for_day(conn: sqlite3.Connection, day: str) -> List[Dict[str, Any]]:
@@ -94,8 +124,8 @@ def _articles_for_day(conn: sqlite3.Connection, day: str) -> List[Dict[str, Any]
     日报收录：当天已发企微 + digest_only（四类日常不推、只进 PDF）。
     不含 vuln_filtered 等。
     """
-    pushed_links = _pushed_links_on_beijing_day(conn, day)
-    if not pushed_links:
+    type_map = _pushed_type_map_on_beijing_day(conn, day, for_brief=True)
+    if not type_map:
         return []
 
     cur = conn.execute("PRAGMA table_info(articles)")
@@ -123,7 +153,7 @@ def _articles_for_day(conn: sqlite3.Connection, day: str) -> List[Dict[str, Any]
                  FROM articles
                  WHERE link IN ({ph})
                  ORDER BY published_str DESC"""
-    links = list(pushed_links)
+    links = list(type_map.keys())
     ph = ",".join("?" * len(links))
     cur = conn.execute(sql.format(ph=ph), links)
     rows = []
@@ -146,9 +176,33 @@ def _articles_for_day(conn: sqlite3.Connection, day: str) -> List[Dict[str, Any]
                 "published_str": published_str or "",
                 "summary_url": (summary_url or "").strip(),
                 "is_english": False,
+                "push_type": type_map.get(link or "", "scheduled"),
             }
         )
     return rows
+
+
+_CAT_ORDER = (
+    "监管机构预警",
+    "重大安全事件",
+    "漏洞信息",
+    "网安新闻资讯",
+    "网安赛事资讯",
+    "AI与信息安全技术",
+    "AI行业资讯",
+    "其他资讯",
+)
+
+_CAT_COLORS = {
+    "监管机构预警": "#B91C1C",
+    "重大安全事件": "#C2410C",
+    "漏洞信息": "#A16207",
+    "网安新闻资讯": "#1D4ED8",
+    "网安赛事资讯": "#7C3AED",
+    "AI与信息安全技术": "#0F766E",
+    "AI行业资讯": "#0369A1",
+    "其他资讯": "#57534E",
+}
 
 
 # 明显中文媒体域名：这些一般不需要「中文摘要」外链
@@ -529,22 +583,125 @@ def _register_cjk_font() -> str:
     raise RuntimeError(f"中文字体注册失败: {font_path} ({last_err})")
 
 
-def build_pdf_bytes(day: str, brief: Dict[str, Any], articles: List[Dict[str, Any]]) -> bytes:
+def _hex_color(hex_str: str):
+    from reportlab.lib.colors import Color
+
+    h = (hex_str or "#333333").lstrip("#")
+    return Color(int(h[0:2], 16) / 255, int(h[2:4], 16) / 255, int(h[4:6], 16) / 255)
+
+
+def _category_bar_chart(counts: Dict[str, int], font_name: str, width: float):
+    """分类条数横向条形图（ReportLab Drawing，无额外依赖）。"""
+    from reportlab.graphics.shapes import Drawing, Rect, String, Line
+
+    items = [(c, counts.get(c, 0)) for c in _CAT_ORDER if counts.get(c, 0) > 0]
+    extras = [(c, n) for c, n in sorted(counts.items()) if c not in _CAT_ORDER and n > 0]
+    items.extend(extras)
+    if not items:
+        return None
+    max_n = max(n for _, n in items) or 1
+    row_h = 14
+    top = 8
+    left_label = 92
+    bar_max = max(width - left_label - 36, 80)
+    h = top + row_h * len(items) + 6
+    d = Drawing(width, h)
+    d.add(String(0, h - 10, "当日分类条数", fontName=font_name, fontSize=8, fillColor=_hex_color("#57534E")))
+    for i, (cat, n) in enumerate(items):
+        y = h - top - (i + 1) * row_h
+        color = _hex_color(_CAT_COLORS.get(cat, "#57534E"))
+        short = cat if len(cat) <= 8 else cat[:7] + "…"
+        d.add(String(0, y + 2, short, fontName=font_name, fontSize=8, fillColor=_hex_color("#292524")))
+        bw = max(4.0, bar_max * (n / max_n))
+        d.add(Rect(left_label, y, bw, 9, fillColor=color, strokeColor=color, strokeWidth=0.5))
+        d.add(String(left_label + bw + 4, y + 1, str(n), fontName=font_name, fontSize=8, fillColor=_hex_color("#44403C")))
+    d.add(Line(0, 1, width, 1, strokeColor=_hex_color("#E7E5E4"), strokeWidth=0.5))
+    return d
+
+
+def _stat_blocks(
+    *,
+    total: int,
+    wechat_n: int,
+    digest_n: int,
+    summary_n: int,
+    vuln_skip_n: int,
+    font_name: str,
+    page_width: float,
+):
+    from reportlab.lib.colors import HexColor, white
+    from reportlab.platypus import Table, TableStyle
+
+    cells = [
+        ("收录", str(total), "#1E3A5F"),
+        ("企微已推", str(wechat_n), "#166534"),
+        ("仅日报", str(digest_n), "#9A3412"),
+        ("有中文摘要", str(summary_n), "#1D4ED8"),
+    ]
+    if vuln_skip_n:
+        cells.append(("漏洞未推", str(vuln_skip_n), "#6B7280"))
+    col_w = page_width / len(cells)
+    data = [[f"{label}\n{val}" for label, val, _c in cells]]
+    t = Table(data, colWidths=[col_w] * len(cells))
+    style_cmds = [
+        ("FONTNAME", (0, 0), (-1, -1), font_name),
+        ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TEXTCOLOR", (0, 0), (-1, -1), white),
+        ("TOPPADDING", (0, 0), (-1, -1), 8),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+    ]
+    for i, (_l, _v, c) in enumerate(cells):
+        style_cmds.append(("BACKGROUND", (i, 0), (i, 0), HexColor(c)))
+    t.setStyle(TableStyle(style_cmds))
+    return t
+
+
+def build_pdf_bytes(
+    day: str,
+    brief: Dict[str, Any],
+    articles: List[Dict[str, Any]],
+    *,
+    push_counts: Optional[Dict[str, int]] = None,
+) -> bytes:
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import mm
-    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
+    from reportlab.platypus import (
+        HRFlowable,
+        KeepTogether,
+        Paragraph,
+        SimpleDocTemplate,
+        Spacer,
+    )
 
     font_name = _register_cjk_font()
+    push_counts = push_counts or {}
 
     buf = BytesIO()
+    page_w = A4[0] - 36 * mm
+
+    def _on_page(canvas, doc):
+        canvas.saveState()
+        canvas.setFillColor(_hex_color("#78716C"))
+        canvas.setFont(font_name, 8)
+        canvas.drawString(18 * mm, 10 * mm, "内部参阅 · 网安情报每日要点")
+        canvas.drawRightString(A4[0] - 18 * mm, 10 * mm, f"{day}  ·  第 {doc.page} 页")
+        canvas.setStrokeColor(_hex_color("#E7E5E4"))
+        canvas.setLineWidth(0.6)
+        canvas.line(18 * mm, 14 * mm, A4[0] - 18 * mm, 14 * mm)
+        canvas.restoreState()
+
     doc = SimpleDocTemplate(
         buf,
         pagesize=A4,
         leftMargin=18 * mm,
         rightMargin=18 * mm,
         topMargin=16 * mm,
-        bottomMargin=16 * mm,
+        bottomMargin=18 * mm,
         title=f"网安情报每日要点 {day}",
     )
     styles = getSampleStyleSheet()
@@ -552,9 +709,10 @@ def build_pdf_bytes(day: str, brief: Dict[str, Any], articles: List[Dict[str, An
         "T",
         parent=styles["Title"],
         fontName=font_name,
-        fontSize=16,
-        leading=22,
-        spaceAfter=8,
+        fontSize=17,
+        leading=24,
+        textColor=_hex_color("#1C1917"),
+        spaceAfter=4,
     )
     h_s = ParagraphStyle(
         "H",
@@ -562,7 +720,8 @@ def build_pdf_bytes(day: str, brief: Dict[str, Any], articles: List[Dict[str, An
         fontName=font_name,
         fontSize=12,
         leading=18,
-        spaceBefore=10,
+        textColor=_hex_color("#1E3A5F"),
+        spaceBefore=12,
         spaceAfter=6,
     )
     body_s = ParagraphStyle(
@@ -571,63 +730,165 @@ def build_pdf_bytes(day: str, brief: Dict[str, Any], articles: List[Dict[str, An
         fontName=font_name,
         fontSize=10,
         leading=15,
+        textColor=_hex_color("#292524"),
         spaceAfter=4,
+    )
+    bullet_s = ParagraphStyle(
+        "Bullet",
+        parent=body_s,
+        leftIndent=10,
+        bulletIndent=0,
+        spaceBefore=2,
+        spaceAfter=3,
     )
     small_s = ParagraphStyle(
         "S",
         parent=styles["Normal"],
         fontName=font_name,
-        fontSize=9,
-        leading=13,
-        textColor="#444444",
-        spaceAfter=3,
+        fontSize=8.5,
+        leading=12,
+        textColor=_hex_color("#57534E"),
+        spaceAfter=2,
+    )
+    cat_s = ParagraphStyle(
+        "Cat",
+        parent=h_s,
+        fontSize=11,
+        textColor=_hex_color("#1C1917"),
+        spaceBefore=10,
+        spaceAfter=4,
+    )
+    item_s = ParagraphStyle(
+        "Item",
+        parent=body_s,
+        fontSize=9.5,
+        leading=14,
+        spaceBefore=3,
+        spaceAfter=1,
     )
 
-    def p(text: str, style=body_s):
-        t = (
+    def _esc(text: str) -> str:
+        return (
             (text or "")
             .replace("&", "&amp;")
             .replace("<", "&lt;")
             .replace(">", "&gt;")
             .replace("\n", "<br/>")
         )
-        return Paragraph(t, style)
 
-    story = [
+    def p(text: str, style=body_s):
+        return Paragraph(_esc(text), style)
+
+    def p_links(parts: List[Tuple[str, str]], style=small_s):
+        bits = []
+        for label, url in parts:
+            u = (url or "").strip()
+            if not u:
+                continue
+            href = u.replace("&", "&amp;").replace('"', "%22")
+            bits.append(f'<link href="{href}" color="blue"><u>{_esc(label)}</u></link>')
+        if not bits:
+            return None
+        return Paragraph("　".join(bits), style)
+
+    wechat_n = sum(
+        1
+        for a in articles
+        if (a.get("push_type") or "") in ("", "realtime", "scheduled")
+    )
+    digest_n = sum(1 for a in articles if (a.get("push_type") or "") == "digest_only")
+    # 若 articles 未带 push_type，用 push_counts 兜底
+    if not any(a.get("push_type") for a in articles) and push_counts:
+        wechat_n = int(push_counts.get("realtime", 0) or 0) + int(
+            push_counts.get("scheduled", 0) or 0
+        )
+        digest_n = int(push_counts.get("digest_only", 0) or 0)
+    summary_n = sum(1 for a in articles if (a.get("summary_url") or "").strip())
+    vuln_skip_n = int(push_counts.get("vuln_filtered", 0) or 0)
+
+    cat_counts: Dict[str, int] = {}
+    for a in articles:
+        cat = a.get("category") or "其他资讯"
+        cat_counts[cat] = cat_counts.get(cat, 0) + 1
+
+    story: List[Any] = [
         p(f"网安情报每日要点（{day}）", title_s),
-        p(f"共收录 {len(articles)} 条 · 自动生成，仅供内部快速浏览", small_s),
-        Spacer(1, 4),
-        p("一、要点总览", h_s),
-        p(brief.get("overview") or "（无）", body_s),
-        p("二、今日要点", h_s),
+        p("自动生成 · 内部快速浏览 · 细节以原文与中文摘要页为准", small_s),
+        Spacer(1, 6),
+        _stat_blocks(
+            total=len(articles),
+            wechat_n=wechat_n,
+            digest_n=digest_n,
+            summary_n=summary_n,
+            vuln_skip_n=vuln_skip_n,
+            font_name=font_name,
+            page_width=page_w,
+        ),
+        Spacer(1, 8),
     ]
+
+    chart = _category_bar_chart(cat_counts, font_name, page_w)
+    if chart is not None:
+        story.append(chart)
+        story.append(Spacer(1, 6))
+
+    story.append(HRFlowable(width="100%", thickness=0.6, color=_hex_color("#D6D3D1"), spaceAfter=4))
+    story.append(p("一、要点总览", h_s))
+    story.append(p(brief.get("overview") or "（无）", body_s))
+    story.append(p("二、今日要点", h_s))
     for i, b in enumerate(brief.get("bullets") or [], 1):
-        story.append(p(f"{i}. {b}", body_s))
+        story.append(p(f"{i}. {b}", bullet_s))
     if brief.get("watch"):
         story.append(p("三、需持续关注", h_s))
         for i, w in enumerate(brief["watch"], 1):
-            story.append(p(f"{i}. {w}", body_s))
+            story.append(p(f"{i}. {w}", bullet_s))
 
     story.append(p("四、当日条目一览", h_s))
+    story.append(p("标题一行 + 可点击短链；长文请打开「中文摘要」。", small_s))
+
     by_cat: Dict[str, List[Dict[str, Any]]] = {}
     for a in articles:
-        by_cat.setdefault(a["category"], []).append(a)
-    for cat, rows in by_cat.items():
-        story.append(p(f"【{cat}】{len(rows)} 条", h_s))
-        for a in rows[:40]:
-            story.append(p(f"· {a['title']}", body_s))
-            if a.get("link"):
-                # 英文稿：原文 + 中文摘要；中文稿：只给原文链接
-                if a.get("is_english") or a.get("summary_url"):
-                    story.append(p(f"原文：{a['link']}", small_s))
-                    if a.get("summary_url"):
-                        story.append(p(f"中文摘要：{a['summary_url']}", small_s))
-                else:
-                    story.append(p(a["link"], small_s))
+        by_cat.setdefault(a.get("category") or "其他资讯", []).append(a)
 
-    story.append(Spacer(1, 8))
+    ordered_cats = [c for c in _CAT_ORDER if c in by_cat] + [
+        c for c in by_cat if c not in _CAT_ORDER
+    ]
+    for cat in ordered_cats:
+        rows = by_cat[cat]
+        color = _CAT_COLORS.get(cat, "#57534E")
+        story.append(
+            Paragraph(
+                f'<font color="{color}">●</font> <b>{_esc(cat)}</b>　{len(rows)} 条',
+                cat_s,
+            )
+        )
+        for a in rows[:40]:
+            block = []
+            title = (a.get("title") or "").strip() or "（无标题）"
+            mark = ""
+            pt = a.get("push_type") or ""
+            if pt == "digest_only":
+                mark = "　<font color=\"#9A3412\" size=\"7\">[仅日报]</font>"
+            elif (a.get("summary_url") or "").strip():
+                mark = "　<font color=\"#1D4ED8\" size=\"7\">[有摘要]</font>"
+            block.append(Paragraph(f"· {_esc(title)}{mark}", item_s))
+            link_parts: List[Tuple[str, str]] = []
+            if a.get("link"):
+                if a.get("is_english") or a.get("summary_url"):
+                    link_parts.append(("原文", a["link"]))
+                    if a.get("summary_url"):
+                        link_parts.append(("中文摘要", a["summary_url"]))
+                else:
+                    link_parts.append(("原文", a["link"]))
+            lp = p_links(link_parts, small_s)
+            if lp is not None:
+                block.append(lp)
+            story.append(KeepTogether(block))
+
+    story.append(Spacer(1, 10))
+    story.append(HRFlowable(width="100%", thickness=0.5, color=_hex_color("#D6D3D1"), spaceAfter=4))
     story.append(p("— 由 RSS 推送机器人自动生成 —", small_s))
-    doc.build(story)
+    doc.build(story, onFirstPage=_on_page, onLaterPages=_on_page)
     return buf.getvalue()
 
 
@@ -657,15 +918,22 @@ def generate_daily_brief(
 
         articles = _enrich_articles_for_brief(articles, brief_day=day)
         brief = _llm_daily_brief(day, articles)
-        pdf_bytes = build_pdf_bytes(day, brief, articles)
+        push_counts = _beijing_day_push_counts(conn, day)
+        pdf_bytes = build_pdf_bytes(day, brief, articles, push_counts=push_counts)
 
-        result = {"day": day, "count": len(articles), "brief": brief}
+        result = {"day": day, "count": len(articles), "brief": brief, "push_counts": push_counts}
         if oss_enabled():
             prefix = brief_prefix()
             pdf_url = upload_pdf(f"{prefix}{day}.pdf", pdf_bytes)
             json_url = upload_json(
                 f"{prefix}{day}.json",
-                {"day": day, "count": len(articles), "brief": brief, "articles": articles},
+                {
+                    "day": day,
+                    "count": len(articles),
+                    "brief": brief,
+                    "push_counts": push_counts,
+                    "articles": articles,
+                },
             )
             result["pdf_url"] = pdf_url
             result["json_url"] = json_url
@@ -679,9 +947,19 @@ def generate_daily_brief(
             print(f"[每日要点] 未配置 OSS，已写本地 {local}", flush=True)
 
         if notify_wechat:
-            if _already_notified_brief(conn, day):
+            renotify = (os.getenv("DAILY_BRIEF_RENOTIFY") or "").strip().lower() in (
+                "1",
+                "true",
+                "yes",
+                "on",
+            )
+            if (os.getenv("DAILY_BRIEF_DATE") or "").strip():
+                renotify = True
+            if _already_notified_brief(conn, day) and not renotify:
                 print(f"[每日要点] {day} 今日已推过 PDF，跳过重复发送", flush=True)
             else:
+                if renotify and _already_notified_brief(conn, day):
+                    print(f"[每日要点] {day} 强制重推 PDF（补发/RENOTIFY）", flush=True)
                 _notify_wechat_pdf(day, pdf_bytes)
                 _mark_brief_notified(conn, day)
 
