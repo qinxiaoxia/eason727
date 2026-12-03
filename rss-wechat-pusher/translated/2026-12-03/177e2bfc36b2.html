@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Movable Type曝未授权RCE，厂商确认已有攻击</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Movable Type曝未授权RCE，厂商确认已有攻击</h1>
+<p class="meta">时间：2026-12-03 09:21<br/>来源：www.yijinglab.com<br/>原文：<a href="https://www.jpcert.or.jp/english/at/2026/at260036.html">https://www.jpcert.or.jp/english/at/2026/at260036.html</a></p>
+<h2>中文摘要</h2>
+<p>Six Apart Ltd.于2026年12月1日披露了其内容管理系统Movable Type中存在一个严重的OS命令注入漏洞（CVE-2026-125615），该漏洞可被远程攻击者利用以执行任意操作系统命令。JPCERT/CC报告称，已有针对此漏洞的攻击活动被观察到。受影响版本包括Movable Type 9.3.1及更早版本、9.0.11及更早版本、8.8.7及更早版本及其对应的Premium和Advanced系列，以及MT8系列的2.19及更早版本。值得注意的是，所有从版本3.3开始且未受支持的旧版Movable Type均受到影响。厂商已发布安全更新至9.3.2、9.0.12和8.8.8版本，并建议用户立即升级。此外，为临时缓解风险，可删除mt-wizard.cgi文件。厂商还提供了检测系统是否已被入侵的方法。</p>
+<h2>要点</h2>
+<ul>
+<li>Movable Type 存在严重OS命令注入漏洞(CVE-2026-125615)，允许远程执行任意代码。</li>
+<li>已有攻击活动被证实，涉及多个版本，包括不再支持的旧版本。</li>
+<li>受影响版本：9.3.x (9.3.1及以前)、9.0.x (9.0.11及以前)、8.8.x (8.8.7及以前)、MT8 (2.19及以前)。</li>
+<li>官方已发布修复补丁，建议尽快升级至9.3.2、9.0.12或8.8.8版本。</li>
+<li>临时缓解措施：删除mt-wizard.cgi文件；并提供系统入侵检查方法。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

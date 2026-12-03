@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Java4Shell (CVE-2026-114938)：安全团队当前需重点核查的内容</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Java4Shell (CVE-2026-114938)：安全团队当前需重点核查的内容</h1>
+<p class="meta">时间：2026-12-02 23:04<br/>来源：securityaffairs.co网站<br/>原文：<a href="https://securityaffairs.com/204548/security/java4shell-cve-2026-114938-what-security-teams-need-to-check-right-now.html">https://securityaffairs.com/204548/security/java4shell-cve-2026-114938-what-security-teams-need-to-check-right-now.html</a></p>
+<h2>中文摘要</h2>
+<p>Java4Shell (CVE-2026-114938) is a critical remote code execution vulnerability in OpenJDK's Base64 decoder, affecting Java 17、21、25 和 27 等多个版本，以及部分 Oracle Java 8 构建。该漏洞评分高达 CVSS 9.2（CVSS 4.0），攻击需特定处理器支持 AVX-512 VBMI 指令集，并通过应用程序将可控数据传递至受影响的解码路径。Calif 已成功在 Jenkins、Confluence、Keycloak 等应用中实现无认证 RCE。目前已有攻击尝试被监测到，但尚未确认成功入侵。由于 Java 运行时可能被嵌入应用包或容器中，安全团队难以识别潜在风险，因此需优先检查面向互联网的服务和登录后可触发漏洞的应用。</p>
+<h2>要点</h2>
+<ul>
+<li>Java4Shell 是 OpenJDK 中 Base64 解码器的一个严重漏洞，可能导致远程代码执行（RCE）。</li>
+<li>受影响版本包括 OpenJDK 17.0.6 及其后续未打补丁的 Java 17、21、25 和 27 版本，以及部分 Oracle Java 8 构建。</li>
+<li>漏洞利用需要特定硬件支持（AVX-512 VBMI），ARM64 系统不受影响。</li>
+<li>已确认可在 Jenkins、Confluence、Keycloak 等应用中实现无认证和认证下的 RCE。</li>
+<li>建议安全团队立即排查所有运行中的 Java 实例，确认补丁是否生效并考虑临时缓解措施如禁用 Base64 加速解码</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
