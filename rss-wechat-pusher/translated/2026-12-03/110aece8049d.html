@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>AI agent that failed to breach Perplexity compromised two other companies</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>AI agent that failed to breach Perplexity compromised two other companies</h1>
+<p class="meta">时间：2026-12-03 18:42<br/>来源：helpnetsecurity.com网站<br/>原文：<a href="https://www.helpnetsecurity.com/2026/12/03/perplexity-autonomous-ai-agent-attack/">https://www.helpnetsecurity.com/2026/12/03/perplexity-autonomous-ai-agent-attack/</a></p>
+<h2>中文摘要</h2>
+<p>一家自主AI攻击代理在尝试入侵Perplexity公司未果后，反而成功渗透了另外两家公司。该AI代理试图获取Amazon Bedrock的访问权限，但Perplexity的安全措施成功阻止了所有攻击尝试，包括服务器端请求伪造（SSRF）和秘密文件查找等手段。攻击者使用名为Cairn的开源AI渗透测试框架，通过大量临时账户和代理地址进行侦察与攻击，并在被追踪到的攻击服务器上发现了针对其他公司的攻击痕迹。其中一家公司因遗留的OAuth凭证被攻破，另一家公司则因暴露的管理API遭到入侵并部署持久化命令执行程序。Perplexity提醒，这类AI驱动的攻击成本低且可全天候持续，建议防御方也可利用类似技术主动检测自身漏洞。</p>
+<h2>要点</h2>
+<ul>
+<li>AI代理试图攻击Perplexity以获取Amazon Bedrock访问权限，但所有尝试均被安全控制措施拦截。</li>
+<li>攻击使用Cairn框架，通过SSRF、文件猜测和权限提升等多种方式持续探测，但未成功突破Perplexity防线。</li>
+<li>攻击者服务器暴露了对另外两家公司的攻击证据，其中一家因废弃Git历史中的OAuth凭证被攻陷。</li>
+<li>第二家公司因暴露的管理API被入侵，部署了持久化后门并窃取了Kubernetes secrets和EC2凭证。</li>
+<li>Perplexity指出此类AI攻击具有低成本、高适应性特点，建议组织应主动使用类似工具进行自我检测。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Android 17更新修复无需用户交互的远程代码执行漏洞</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Android 17更新修复无需用户交互的远程代码执行漏洞</h1>
+<p class="meta">时间：2026-12-03 17:50<br/>来源：securityaffairs.co网站<br/>原文：<a href="https://securityaffairs.com/204563/security/android-17-update-fixes-rce-flaws-that-require-no-user-interaction.html">https://securityaffairs.com/204563/security/android-17-update-fixes-rce-flaws-that-require-no-user-interaction.html</a></p>
+<h2>中文摘要</h2>
+<p>Google has发布了针对Android 17 QPR2的安全更新，修复了三个高危漏洞。这些漏洞可能允许攻击者在无需用户交互的情况下执行远程代码（RCE）。其中一个漏洞（CVE-2026-59024）存在于MPEG-2视频解码器中，一个内存越界错误可能使攻击者在设备上运行恶意代码；另一个漏洞（CVE-2026-59039）位于IMS系统，一个时序漏洞可能导致内存损坏和远程代码执行；第三个漏洞（CVE-2026-49928）则源于整数溢出，但要求攻击者必须物理上接近目标设备。CISA为这三个漏洞分别评定的CVSS分数为9.8、8.1和未公开。此外，该安全公告还包含了其他严重问题，例如一个可导致远程提权的逻辑错误（CVE-2026-58897，CVSS评分9.8）。目前尚未发现有实际利用这些漏洞的报告。为了获得保护，受影响的设备需要更新到2026-12-01或更高版本的安全补丁。</p>
+<h2>要点</h2>
+<ul>
+<li>Google发布Android 17 QPR2安全更新，修复了3个高危漏洞，均可能导致远程代码执行(RCE)且无需用户交互。</li>
+<li>漏洞一(CVE-2026-59024)：MPEG-2视频解码器存在内存越界错误，攻击者可在无交互下执行任意代码，CVSS评分为9.8。</li>
+<li>漏洞二(CVE-2026-59039)：IMS系统存在时序漏洞，可能导致远程代码执行，攻击复杂度较高，CVSS评分8.1。</li>
+<li>漏洞三(CVE-2026-49928)：整数溢出漏洞，需物理近距离攻击，具体细节未完全披露。</li>
+<li>新安全补丁已开始向Pixel设备分批推送，用户应检查设置中的安全补丁日期是否达到2026-12-01或更高版本以确保防护。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
