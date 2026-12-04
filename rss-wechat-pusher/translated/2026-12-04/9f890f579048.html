@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>vBulletin曝9.3分单请求RCE漏洞，PoC已公开</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>vBulletin曝9.3分单请求RCE漏洞，PoC已公开</h1>
+<p class="meta">时间：2026-12-04 09:21<br/>来源：www.yijinglab.com<br/>原文：<a href="https://www.bleepingcomputer.com/news/security/critical-vbulletin-flaw-lets-attackers-run-commands-without-logging-in/">https://www.bleepingcomputer.com/news/security/critical-vbulletin-flaw-lets-attackers-run-commands-without-logging-in/</a></p>
+<h2>中文摘要</h2>
+<p>安全研究员Duarte Santos于2026年12月3日公开了vBulletin软件的严重远程代码执行漏洞（CVE-2026-137330），CVSS评分为9.3分。该漏洞被命名为“vBulletin2Shell”，源于不安全的PHP反序列化，攻击者无需认证即可通过单次请求以Web服务权限执行任意PHP函数或系统命令。受影响版本包括vBulletin 6.2.2、6.2.3及6.2.4 Patch Level 1之前的版本。官方已于2026年11月19日发布安全补丁，并修复了私信泄露漏洞（CVE-2026-137328/137329）。目前尚未发现该漏洞在野外的实际利用案例。</p>
+<h2>要点</h2>
+<ul>
+<li>漏洞编号：CVE-2026-137330，CVSS评分9.3，属于高危漏洞。</li>
+<li>漏洞名称：“vBulletin2Shell”，影响vBulletin 6.2.2、6.2.3及6.2.4 Patch Level 1之前的版本。</li>
+<li>攻击方式：未认证远程攻击者可通过单次请求触发漏洞，实现远程代码执行。</li>
+<li>风险等级：攻击者可获得Web服务权限并执行任意命令或PHP函数。</li>
+<li>缓解措施：未打补丁的系统可通过WAF拦截/ajax/render/contententry_editor路径下的POST请求及routestring参数。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

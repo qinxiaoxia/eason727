@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Linux潜伏21年漏洞曝光，特制IPv6分片可绕防火墙</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Linux潜伏21年漏洞曝光，特制IPv6分片可绕防火墙</h1>
+<p class="meta">时间：2026-12-04 09:21<br/>来源：www.yijinglab.com<br/>原文：<a href="https://www.bleepingcomputer.com/news/security/critical-21-year-old-linux-flaw-lets-hackers-bypass-firewall-rules/">https://www.bleepingcomputer.com/news/security/critical-21-year-old-linux-flaw-lets-hackers-bypass-firewall-rules/</a></p>
+<h2>中文摘要</h2>
+<p>Linux内核Netfilter连接跟踪子系统（nf_conntrack）中发现了一个存在长达21年的严重漏洞CVE-2026-139281，CVSS评分为9.1。该漏洞由法国ANSSI研究员Jérémy Jean发现，最早可追溯至2006年1月发布的Linux 2.6.15版本。漏洞成因在于处理IPv6分片时的代码缺陷，当IPv6长扩展报头链超过255字节时，由于使用u8类型变量保存偏移量而导致回绕截断，进而导致防火墙连接跟踪状态错误，攻击者可通过特制IPv6分片包绕过状态防火墙并访问受限服务。</p>
+<h2>要点</h2>
+<ul>
+<li>漏洞编号：CVE-2026-139281，影响Linux 2.6.15及以上所有版本的Netfilter nf_conntrack子系统。</li>
+<li>漏洞根源为find_prev_fhdr函数中的整数溢出问题，导致IPv6下一报头偏移计算错误。</li>
+<li>攻击者无需认证即可利用该漏洞绕过基于连接状态的防火墙规则，实现对受限服务的非法访问。</li>
+<li>漏洞已在上游多个Linux内核版本中修复，包括5.10.275、5.15.226、6.1.193、6.1.163、6.12.119和6.18.65等。</li>
+<li>建议受影响系统的管理员尽快升级至已修复版本以避免潜在的安全风险。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
