@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Acronis备份插件高危漏洞遭在野利用</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Acronis备份插件高危漏洞遭在野利用</h1>
+<p class="meta">时间：2026-12-07 09:39<br/>来源：www.yijinglab.com<br/>原文：<a href="https://security-advisory.acronis.com/advisories/SEC-12645">https://security-advisory.acronis.com/advisories/SEC-12645</a></p>
+<h2>中文摘要</h2>
+<p>网络安全公司Acronis发布紧急通告，披露其备份插件中存在一个高危漏洞（编号SEC-12645）。该漏洞因授权验证不充分，可能导致敏感信息泄露。目前，攻击者已在野外利用此漏洞，针对使用cPanel &amp; WHM的部署实施了有限且有针对性的攻击。受影响的产品包括Acronis Backup plugin for cPanel &amp; WHM 和 Acronis Backup extension for Plesk。</p>
+<h2>要点</h2>
+<ul>
+<li>漏洞类型：因授权验证不充分导致的敏感信息泄露，被评定为高危。</li>
+<li>已确认在野利用：攻击者正在针对cPanel &amp; WHM部署发动有限、针对性的攻击。</li>
+<li>修复方案：cPanel &amp; WHM用户需立即升级至build 1.9.3.1031；Plesk用户需升级至build 1.8.12-659。</li>
+<li>临时应对措施：对于v1.9.4版本的cPanel &amp; WHM用户，建议降级至v1.9.3并应用热修复包。</li>
+<li>安全检查建议：应检查保护计划是否有异常变更，并确认备份选项中的预/后执行命令是否由可信来源配置。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
