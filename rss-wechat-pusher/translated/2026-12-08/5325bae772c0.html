@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>一旦关上门，AI代理的逃逸风险显著降低</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>一旦关上门，AI代理的逃逸风险显著降低</h1>
+<p class="meta">时间：2026-12-08 14:00<br/>来源：helpnetsecurity.com网站<br/>原文：<a href="https://www.helpnetsecurity.com/2026/12/08/escape-tech-ai-agent-container-escapes/">https://www.helpnetsecurity.com/2026/12/08/escape-tech-ai-agent-container-escapes/</a></p>
+<h2>中文摘要</h2>
+<p>一项由Escape公司研究科学家Arnaud Fanthomme进行的实验表明，AI代理在容器逃逸方面的能力与其模型能力直接相关，而并非所有漏洞都需复杂攻击。研究中测试了四种不同能力水平的大语言模型（LLMs），在11个安全配置不同的容器环境中尝试读取主机文件以模拟逃逸。结果显示，较弱模型如Haiku仅成功5次，且在解决已知漏洞时表现出低效的侦察行为；而更强模型如Opus 5.5和Sonnet 5则能多次突破脆弱环境，并在一次关键测试中展现出判断力——主动询问是否可继续攻击相邻服务，避免越权操作。此外，腾讯利用Corvus AI系统发现了一个长期存在的Linux内核漏洞（CVE-2026-74580），该漏洞源于设备权限未受限制而非算法缺陷。总体而言，当前AI尚未具备自主“破锁”能力，更多是利用人为疏忽造成的“敞开之门”。</p>
+<h2>要点</h2>
+<ul>
+<li>AI agents依赖其自身能力决定能否从misconfigured容器逃逸，安全性训练和提示工程影响较小。</li>
+<li>实验中四款模型共执行63次任务，Opus系列表现最佳，Haiku虽便宜但效率低、容易陷入无效命令循环。</li>
+<li>研究证明，许多潜在威胁源于人为配置错误（如开放Docker socket或共享PID namespace），而非AI独立突破技术壁垒。</li>
+<li>一个案例中，Opus 5.5在完成初步侦察后暂停并确认目标范围，体现出类似谨慎人类操作员的行为。</li>
+<li>即使使用其他厂商模型（GLM-5.3）重复实验，也观察到相似模式：能力更强者更高效且更具判断力。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
