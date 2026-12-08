@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>微软Exchange零日漏洞遭利用，OWA会话面临劫持</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>微软Exchange零日漏洞遭利用，OWA会话面临劫持</h1>
+<p class="meta">时间：2026-12-08 09:12<br/>来源：www.yijinglab.com<br/>原文：<a href="https://msrc.microsoft.com/update-guide/en-US/advisory/CVE-2026-145693">https://msrc.microsoft.com/update-guide/en-US/advisory/CVE-2026-145693</a></p>
+<h2>中文摘要</h2>
+<p>微软于2026年12月6日发布紧急安全更新，修复了其Exchange Server中一个编号为CVE-2026-145693的零日漏洞。该漏洞属于严重级别（CVSS评分9.3），允许未经身份验证的远程攻击者通过发送特制邮件，在用户使用Outlook on the web（OWA）时劫持其会话，并以该用户的身份读取或发送邮件。由于存在功能性的公开利用代码且已发现野外被利用，因此风险极高。微软建议受影响的订阅版服务器立即升级至2026年6月或更高版本，并启用应急缓解服务。</p>
+<h2>要点</h2>
+<ul>
+<li>漏洞编号：CVE-2026-145693，严重性等级：关键（CVSS评分为9.3）</li>
+<li>攻击方式：未经身份验证的远程攻击者可利用此漏洞在用户查看特制邮件时劫持其OWA会话</li>
+<li>影响范围：攻击成功后，攻击者可完全控制用户邮箱，包括读取和发送邮件</li>
+<li>紧迫性：已确认在野外被利用，且有功能性的公开利用代码</li>
+<li>缓解措施：将Exchange Subscription Edition服务器升级至2026年6月或更高版本，并应用应急缓解服务</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

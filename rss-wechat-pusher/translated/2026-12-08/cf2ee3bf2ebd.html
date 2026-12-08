@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>黑客借英伟达GPU驱动漏洞攻破韩国NHN云数据中心</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>黑客借英伟达GPU驱动漏洞攻破韩国NHN云数据中心</h1>
+<p class="meta">时间：2026-12-08 09:12<br/>来源：www.yijinglab.com<br/>原文：<a href="https://www.bleepingcomputer.com/news/security/hackers-exploit-nvidia-driver-flaws-in-nhn-cloud-hypervisor-breach/">https://www.bleepingcomputer.com/news/security/hackers-exploit-nvidia-driver-flaws-in-nhn-cloud-hypervisor-breach/</a></p>
+<h2>中文摘要</h2>
+<p>韩国云服务商NHN Cloud于2026年12月7日披露，其光州数据中心遭受黑客攻击。攻击者利用英伟达（NVIDIA）GPU驱动程序中的漏洞入侵容器环境，并植入恶意程序。企业记录的首次入侵尝试发生在11月29日，具体使用的漏洞编号及确切入侵时间仍在调查中。NHN Cloud在部分Hypervisor上的客户实例中发现异常外部通信，但尚未确认存在客户个人信息泄露。事件发生后，公司已封锁攻击者的IP地址、关闭受影响管理工具的API接口、隔离相关节点并撤销可能泄露的权限，同时向韩国互联网振兴院KISA报告了该事件。建议使用该平台的企业排查是否存在异常外联行为，特别是关注84.32.70.155和66.165.226.43等涉及此次事件的可疑IP地址。</p>
+<h2>要点</h2>
+<ul>
+<li>攻击者利用NVIDIA GPU驱动漏洞入侵NHN Cloud的容器环境</li>
+<li>首次入侵尝试可追溯至11月29日，具体漏洞编号待定</li>
+<li>发现部分客户实例有异常外部通信，未确认信息泄露</li>
+<li>NHN Cloud已封锁IP、关闭API、隔离节点并上报KISA</li>
+<li>建议客户排查与特定IP地址的异常外联</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

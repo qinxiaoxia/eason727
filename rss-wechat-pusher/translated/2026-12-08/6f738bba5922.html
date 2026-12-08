@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>黑客在GitHub建近500假软件库，借ClickFix窃密</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>黑客在GitHub建近500假软件库，借ClickFix窃密</h1>
+<p class="meta">时间：2026-12-08 09:12<br/>来源：www.yijinglab.com<br/>原文：<a href="https://www.bleepingcomputer.com/news/security/hackers-flood-github-with-fake-windows-apps-in-clickfix-attacks/">https://www.bleepingcomputer.com/news/security/hackers-flood-github-with-fake-windows-apps-in-clickfix-attacks/</a></p>
+<h2>中文摘要</h2>
+<p>黑客利用GitHub平台发起名为ClickFix的新型网络攻击，通过创建近500个伪装成热门Windows应用（如ChatGPT、Zoom、Adobe等）和安全软件（如Bitdefender、Kaspersky）的虚假代码库，诱导用户下载信息窃取木马。这些恶意仓库通过伪造的星标数量吸引关注，并引导访问者到GitHub Pages托管的钓鱼网站，执行恶意PowerShell命令。该技术结合了社会工程学与HTTP请求头过滤机制：普通浏览器访问时显示无害脚本，而使用PowerShell则会下载并运行真正的恶意程序。该程序可窃取屏幕截图、禁用安全防护、清除痕迹，并与位于俄罗斯的'Nox'控制面板通信。研究者发现该攻击与之前报道的NOX/BOMBAY Stealer可能存在关联，但尚未完全确认。</p>
+<h2>要点</h2>
+<ul>
+<li>黑客在GitHub上创建了约490个虚假软件库，伪装成主流应用及安全产品以进行ClickFix攻击。</li>
+<li>ClickFix攻击通过GitHub Pages页面诱导用户执行恶意PowerShell命令，分发信息窃取木马。</li>
+<li>攻击利用HTTP User Agent过滤技术，仅对PowerShell请求返回真实恶意脚本，规避常规检测。</li>
+<li>下载的恶意程序能窃取数据、禁用安全软件、删除操作记录，并与名为‘Nox’的俄罗斯C2服务器通信。</li>
+<li>建议受影响用户进行全面扫描、重置密码并撤销活跃会话。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
