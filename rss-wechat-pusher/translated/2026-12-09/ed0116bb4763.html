@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Hugging Face轮换SSH密钥推后量子加密，淘汰旧RSA</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Hugging Face轮换SSH密钥推后量子加密，淘汰旧RSA</h1>
+<p class="meta">时间：2026-12-09 09:10<br/>来源：www.yijinglab.com<br/>原文：<a href="https://mlq.ai/news/hugging-face-rotates-hub-ssh-host-keys-dec-9-for-post-quantum-rollout/">https://mlq.ai/news/hugging-face-rotates-hub-ssh-host-keys-dec-9-for-post-quantum-rollout/</a></p>
+<h2>中文摘要</h2>
+<p>Hugging Face宣布将于2026年12月9日UTC时间09:00进行SSH主机密钥轮换，作为其全面转向后量子加密（Post-Quantum, PQ）的一部分。此次变更旨在提升平台安全性，抵御未来量子计算机可能带来的加密破解威胁。受影响的端点包括`hf.co`, `ssh.hf.space`, 和 `ssh.hf.jobs`。为确保平滑过渡，Hugging Face已在12月3日启用了混合后量子密钥交换算法，并于12月7日增加了对新账户密钥的支持。从12月9日起，将不再接受使用SHA-1签名的RSA（`ssh-rsa`）和DSA（`ssh-dss`）密钥。HTTPS和基于令牌的访问方式不受影响。</p>
+<h2>要点</h2>
+<ul>
+<li>**日期与范围**：Hugging Face计划于2026年12月9日UTC时间09:00轮换其Git、Spaces和Jobs服务的SSH主机密钥，以推进后量子加密转型。</li>
+<li>**安全升级**：此次更新包含启用新的混合后量子密钥交换算法（mlkem768x25519-sha256）和淘汰旧的SHA-1 RSA及DSA密钥，增强抗量子攻击能力。</li>
+<li>**操作要求**：开发者和CI/CD系统需在执行`git pull/push`或建立SSH会话前，手动移除旧的主机密钥并添加新的官方密钥到`known_hosts`文件中，否则会收到“REMOTE HOST IDENTIFICATION HAS CHANGED”的警告。</li>
+<li>**兼容性说明**：标准的Ed25519、ECDSA和SHA-2签名的RSA密钥将继续正常工作，仅旧式SHA-1签名的RSA和DSA密钥被禁用。</li>
+<li>**无感迁移建议**：对于固定了旧主机密钥的CI环境，团队可提前将新旧密钥都添加到配置中，待切换完成后清理旧条目，以避免自动化流程中断。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

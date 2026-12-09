@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>SAP 12月补丁修复两项10.0满分未认证高危漏洞</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>SAP 12月补丁修复两项10.0满分未认证高危漏洞</h1>
+<p class="meta">时间：2026-12-09 09:10<br/>来源：www.yijinglab.com<br/>原文：<a href="https://playciso.com/blog/sap-december-2026-patch-day-commerce-cloud-kyma-cvss-10">https://playciso.com/blog/sap-december-2026-patch-day-commerce-cloud-kyma-cvss-10</a></p>
+<h2>中文摘要</h2>
+<p>SAP于2026年12月8日的安全补丁日发布了32个新的安全说明、2个GitHub安全公告和4个更新。此次修复了两个CVSS评分为10.0的严重漏洞，且均无需认证即可利用。CVE-2026-120171存在于SAP Commerce Cloud (yForms)中，是一个缺失的授权检查漏洞，影响版本COM_CLOUD 2211-JDK21；CVE-2026-120164则存在于SAP BTP Kyma Runtime API Gateway中，是一个授权绕过漏洞，影响版本高达3.12.1。目前尚未报告任何实际利用情况。这是继上个月之后，连续第二个月出现CVSS 10.0级别的SAP补丁。</p>
+<h2>要点</h2>
+<ul>
+<li>本月共发布32个新安全说明，其中包含2个CVSS评分10.0的高危漏洞：CVE-2026-120171（Commerce Cloud yForms）和CVE-2026-120164（BTP Kyma API Gateway）。</li>
+<li>这两个漏洞均为未认证攻击，可导致未经授权的操作，如内容修改或访问受保护功能，但目前未报告实际利用。</li>
+<li>与上个月类似，本月再次出现了CVSS 10.0级别的SAP补丁，表明存在持续的安全风险。</li>
+<li>除上述两个最高危漏洞外，本月还修复了多个重要级别（CVSS 9.x）的漏洞，涉及S4CRM、SEEBURGER BIS、SAP HANA等组件。</li>
+<li>建议安全负责人立即评估并优先处理这些漏洞，特别是对于部署了受影响产品的环境，并参考Vulnerability Prioritizer工具进行风险排序。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

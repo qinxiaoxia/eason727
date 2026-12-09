@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OpenShift OLM漏洞可使租户权限升至集群管理员</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>OpenShift OLM漏洞可使租户权限升至集群管理员</h1>
+<p class="meta">时间：2026-12-09 09:10<br/>来源：www.yijinglab.com<br/>原文：<a href="https://access.redhat.com/security/cve/cve-2026-133354">https://access.redhat.com/security/cve/cve-2026-133354</a></p>
+<h2>中文摘要</h2>
+<p>Red Hat披露了OpenShift Operator Lifecycle Manager (OLMv0)中的一个严重权限提升漏洞（CVE-2026-133354，CVSS评分为9.9）。该漏洞源于OLM在处理自定义资源定义（CRD）时的权限分配错误，导致具有命名空间编辑权限的租户可继承集群范围的admin或edit权限，进而可能获得对集群管理员资源的未授权访问，并在特定场景下实现权限提升至cluster-admin。Red Hat已在新版本中默认禁用角色聚合功能，并提供白名单机制以供需要的API使用。现有环境需根据指导配置OLMConfig以缓解风险。</p>
+<h2>要点</h2>
+<ul>
+<li>漏洞编号：CVE-2026-133354，CVSS评分为9.9，属于严重级别。</li>
+<li>漏洞成因是OLMv0在处理CRD时错误地将命名空间级别的编辑权限聚合到集群级别的admin和edit角色中。</li>
+<li>攻击者可利用此漏洞从命名空间编辑权限提升至集群管理员权限，访问敏感资源并执行高权限操作。</li>
+<li>Red Hat已通过禁用默认角色聚合并引入API白名单的方式修复该问题。</li>
+<li>建议受影响的OpenShift用户立即更新到包含修复的新版本，并按照官方指引配置OLMConfig以缓解风险。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
