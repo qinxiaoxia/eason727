@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>【跟进】披露后，攻击者瞄准Ivanti ITSM严重漏洞</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>【跟进】披露后，攻击者瞄准Ivanti ITSM严重漏洞</h1>
+<p class="meta">时间：2026-12-10 06:02<br/>来源：securityaffairs.co网站<br/>原文：<a href="https://securityaffairs.com/205120/hacking/attackers-target-critical-ivanti-itsm-vulnerability-after-disclosure.html">https://securityaffairs.com/205120/hacking/attackers-target-critical-ivanti-itsm-vulnerability-after-disclosure.html</a></p>
+<h2>中文摘要</h2>
+<p>网络安全公司Previdian在其全球蜜罐网络中检测到针对Ivanti IT服务管理（ITSM）软件的攻击尝试，该软件存在一个严重漏洞CVE-2026-126124。该漏洞于2026年12月8日被披露，CVSS评分为10.0，允许未经身份验证的远程代码执行。攻击者试图通过恶意HTTP POST请求在目标系统上执行Windows命令，并向外部服务器发送请求以确认攻击成功。由于此行为可能指向更广泛的产品设计问题，研究人员不确定此次攻击是否确实利用了该漏洞，也可能是其他两个类似漏洞之一。幸运的是，相关补丁已发布，建议用户立即更新并检查系统是否存在异常活动。</p>
+<h2>要点</h2>
+<ul>
+<li>Ivanti ITSM存在严重漏洞CVE-2026-126124，允许未经身份验证的远程代码执行。</li>
+<li>安全机构Previdian报告已检测到利用该漏洞的攻击尝试，攻击者试图执行系统命令并建立外连。</li>
+<li>攻击流量也可能与另外两个较早披露的高危漏洞（CVE-2026-12744和CVE-2026-12745）有关，三者均涉及不安全反序列化。</li>
+<li>研究人员未将这三个漏洞加入其已知被利用漏洞清单，因证据尚不充分。</li>
+<li>已有对应补丁可用，建议用户及时更新并监控系统中的异常进程、网络连接和日志记录。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
