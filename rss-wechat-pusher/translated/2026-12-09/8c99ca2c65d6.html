@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>微软修复NemesIIS漏洞，该单请求RCE影响IIS、SharePoint和Exchange（CVE-2026-142748）</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>微软修复NemesIIS漏洞，该单请求RCE影响IIS、SharePoint和Exchange（CVE-2026-142748）</h1>
+<p class="meta">时间：2026-12-09 19:55<br/>来源：helpnetsecurity.com网站<br/>原文：<a href="https://www.helpnetsecurity.com/2026/12/09/nemesiis-cve-2026-142748-december-2026-patch-tuesday/">https://www.helpnetsecurity.com/2026/12/09/nemesiis-cve-2026-142748-december-2026-patch-tuesday/</a></p>
+<h2>中文摘要</h2>
+<p>在2026年12月的最后一个补丁星期二，Microsoft发布了一项关键安全更新（CVE-2026-142748），以修复一个代号为NemesIIS的严重漏洞。该漏洞允许未经身份验证的远程攻击者通过单一HTTP请求，在受影响的IIS服务器和ASP.NET应用上执行任意代码，影响范围包括Windows Server 2012至2025的所有当前版本，并波及使用相同技术的SharePoint和Exchange服务器。该漏洞被评价为逻辑缺陷型，不依赖于内存损坏或特定配置，因此易于利用且目标广泛。研究人员指出，由于其可靠性和易用性，Ransomware组织可能会迅速将其用于攻击。微软建议客户立即为其服务器上的.NET Framework应用安装最新安全更新并重启服务，同时提供了自定义Azure WAF规则作为临时缓解措施。</p>
+<h2>要点</h2>
+<ul>
+<li>NemesIIS (CVE-2026-142748) 是一个预认证、无需用户交互即可通过单个HTTP请求触发的远程代码执行漏洞。</li>
+<li>主要影响运行在.NET Framework上的经典ASP.NET应用、IIS服务器、以及SharePoint和Exchange等产品。</li>
+<li>该漏洞基于逻辑缺陷，不依赖内存损坏，因此易于利用，预计会被恶意软件团伙快速采用。</li>
+<li>微软已提供针对该漏洞的安全更新，并推荐将.NET Framework升级到最新版作为首要修复方案。</li>
+<li>此外，本次补丁还解决了包括Microsoft Exchange零日漏洞在内的其他1300多个漏洞。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
