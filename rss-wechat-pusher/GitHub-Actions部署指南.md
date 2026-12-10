@@ -145,7 +145,7 @@ python main.py --daily-brief-only [--date 2026-03-20] [--no-notify]
 | 文件 | 名称 | 作用 |
 |------|------|------|
 | `rss-push.yml` | **RSS Push** | 轮巡（北京 **6、8、12、14、18** 整点，跳过 10:00/16:00）→ 实时两类 |
-| `rss-push-timed.yml` | **RSS Push Timed** | 北京 **9:30 / 15:30** → 四类汇总；**9:30 档**会先跑 `generate_yijinglab_feed.py`：从 [行业资讯列表](https://www.yijinglab.com/industry/) 按**北京当天日期**选中「网络安全日报」，进详情把每条资讯拆成独立 RSS 条目（来源写 `www.yijinglab.com`，时间为详情「发表于」），再走原有分类逻辑（**非官方**，请自行评估合规） |
+| `rss-push-timed.yml` | **RSS Push Timed** | 北京 **9:30 / 15:30** 等 → 定时汇总；先跑蚁景/Skylance 本地 RSS，再分类推送；**重点赛道**抬升；跨源去重（指纹+灰区 LLM，`STORY_DEDUP_LLM`）；跟进稿标【跟进】并在日报「事件跟进」挂靠（**非官方源请自行评估合规**） |
 
 > 为何拆成两个？职责分离；**定时触发不依赖 GitHub `schedule`**，由 Zeabur `zeabur-cron-trigger` 按北京时间 `workflow_dispatch` 触发（见第四步）。
 

@@ -72,13 +72,18 @@ except ImportError:
         print("请复制 config.example.py 为 config.py 并填写配置")
         sys.exit(1)
 
-# 若存在本机生成的蚁景网安日报 RSS（由 generate_yijinglab_feed.py 在定时 9:30 档生成）
+# 本机生成的补充源（定时 workflow 先跑 generate_*_feed.py）
 FEEDS = list(FEEDS)
-_yijing_feed = Path(__file__).resolve().parent / "generated_feeds" / "yijinglab.xml"
-if _yijing_feed.is_file():
-    _yijing_url = f"file://{_yijing_feed.resolve()}"
-    if _yijing_url not in {u for u, _ in FEEDS}:
-        FEEDS.append((_yijing_url, "rss"))
+_gen_dir = Path(__file__).resolve().parent / "generated_feeds"
+for _gen_name, _ in (
+    ("yijinglab.xml", "蚁景日报"),
+    ("skylance.xml", "Skylance简报"),
+):
+    _gen_path = _gen_dir / _gen_name
+    if _gen_path.is_file():
+        _gen_url = f"file://{_gen_path.resolve()}"
+        if _gen_url not in {u for u, _ in FEEDS}:
+            FEEDS.append((_gen_url, "rss"))
 
 # 数据库路径：CI 下用仓库内文件（可持久化），本地用用户目录
 if os.getenv("CI") and os.getenv("GITHUB_WORKSPACE"):
@@ -225,17 +230,68 @@ def _recent_pushed_titles(conn, days: int = 14):
         return []
 
 
+def _recent_article_titles_for_dedup(conn, days: int = 14, limit: int = 1200):
+    """
+    近 N 天入库标题（含 digest_only / 未推），减少「仅日报收录后又被外媒推一遍」。
+    返回 ([(title, link), ...], {link: summary})
+    """
+    days = max(1, min(int(days or 14), 60))
+    limit = max(100, min(int(limit or 1200), 3000))
+    try:
+        # published_str 多为 UTC 日期时间；再用 first_seen_at 兜底
+        cur = conn.execute(
+            f"""SELECT title, link, IFNULL(summary, '') FROM articles
+                WHERE title IS NOT NULL AND title != ''
+                  AND (
+                    substr(IFNULL(published_str,''),1,10) >= date('now', '-{days} days')
+                    OR substr(IFNULL(first_seen_at,''),1,10) >= date('now', '-{days} days')
+                  )
+                ORDER BY IFNULL(published_str,''), IFNULL(first_seen_at,'') DESC
+                LIMIT {limit}"""
+        )
+        rows = cur.fetchall()
+        titles = [(r[0], r[1]) for r in rows]
+        summaries = {r[1]: (r[2] or "")[:400] for r in rows if r[1]}
+        return titles, summaries
+    except Exception:
+        # 兼容无 first_seen_at 的旧库
+        try:
+            cur = conn.execute(
+                """SELECT title, link, IFNULL(summary, '') FROM articles
+                   WHERE title IS NOT NULL AND title != ''
+                   ORDER BY published_str DESC LIMIT 800"""
+            )
+            rows = cur.fetchall()
+            return [(r[0], r[1]) for r in rows], {
+                r[1]: (r[2] or "")[:400] for r in rows if r[1]
+            }
+        except Exception:
+            return [], {}
+
+
 def _dedupe_cross_source(conn, items):
     """
-    跨网站同一事件只推一条：与近两周已推标题 + 本批次互比。
-    重复项写入 pushed(dedup_skip)，避免定时档反复捞起。
+    跨网站同一事件只推一条：与近两周入库标题 + 本批次互比。
+    纯转载 → pushed(dedup_skip)；实质跟进稿保留并带 _followup_of_*。
     """
     if not items:
         return []
     from story_dedup import dedupe_items_keep_first
 
-    prior = _recent_pushed_titles(conn)
-    kept, dropped = dedupe_items_keep_first(items, prior_titles=prior)
+    prior_articles, prior_sums = _recent_article_titles_for_dedup(conn, days=14)
+    # 已推标题优先排前面（同事件时更倾向保留「先推过的」作 prior）
+    prior_pushed = _recent_pushed_titles(conn)
+    seen_links = set()
+    prior = []
+    for t, l in prior_pushed + prior_articles:
+        if not l or l in seen_links:
+            continue
+        seen_links.add(l)
+        prior.append((t, l))
+
+    kept, dropped = dedupe_items_keep_first(
+        items, prior_titles=prior, prior_summaries=prior_sums
+    )
     if dropped:
         now = datetime.now().isoformat()
         for d in dropped:
@@ -253,6 +309,17 @@ def _dedupe_cross_source(conn, items):
             )
         conn.commit()
         print(f"跨源去重跳过 {len(dropped)} 条，保留 {len(kept)} 条", flush=True)
+    follow_n = sum(1 for k in kept if k.get("is_followup"))
+    if follow_n:
+        print(f"[去重] 识别跟进稿 {follow_n} 条（保留推送）", flush=True)
+        for k in kept:
+            if not k.get("is_followup"):
+                continue
+            print(
+                f"[去重] 跟进: {(k.get('title') or '')[:36]} "
+                f"← {(k.get('_followup_of_title') or '')[:36]}",
+                flush=True,
+            )
     return kept
 
 
@@ -581,9 +648,11 @@ def _hostname_from_feed(feed_url: str) -> str:
     from urllib.parse import urlparse
 
     fu = (feed_url or "").lower()
-    # 本地生成的蚁景日报 feed 无 netloc，与其它 RSS 域名一致用裸域
+    # 本地生成 feed 无 netloc，与其它 RSS 域名一致用裸域
     if "yijinglab.xml" in fu or "/generated_feeds/yijing" in fu:
         return "yijinglab.com"
+    if "skylance.xml" in fu or "/generated_feeds/skylance" in fu:
+        return "skylancesecurity.com"
 
     p = urlparse(feed_url or "")
     host = (p.netloc or "").split("@")[-1].lower()
@@ -609,9 +678,11 @@ def _source_bracket_label(author: str, source_type: str, feed_url: str) -> str:
         else:
             core = "未知公众号"
     else:
-        # 蚁景本地 RSS：固定展示 www（与产品约定一致）
+        # 本地生成 RSS：固定展示约定域名
         if host == "yijinglab.com":
             core = "www.yijinglab.com"
+        elif host == "skylancesecurity.com":
+            core = "skylancesecurity.com"
         elif host:
             core = f"{host}网站"
         else:
@@ -1688,6 +1759,13 @@ def _build_single_category_content(category, items):
             title = raw_title
         if translated:
             title = f"{title}（译）"
+        if item.get("is_followup"):
+            parent = (item.get("_followup_of_title") or "").strip()
+            prefix = "【跟进】"
+            if parent and prefix not in title:
+                title = f"{prefix}{title}"
+            elif prefix not in title:
+                title = f"{prefix}{title}"
         link = item["link"] or ""
         time_str = item.get("published_str") or ""
         feed_url = item.get("source_url") or ""
@@ -1703,6 +1781,9 @@ def _build_single_category_content(category, items):
             lines.append(f"> {pri_t}　{time_str}（{src}）")
         else:
             lines.append(f"> {time_str}（{src}）")
+        if item.get("is_followup") and (item.get("_followup_of_title") or "").strip():
+            pt = (item.get("_followup_of_title") or "").strip()[:40]
+            lines.append(f"> 关联此前：{pt}")
         # 英文稿 / 蚁景外链稿附中文摘要外链（OSS + 可读预览）
         if TRANSLATE_ENABLED and full and _needs_chinese_body_summary(item, full):
             summary_url = _ensure_chinese_body_summary(item, title)

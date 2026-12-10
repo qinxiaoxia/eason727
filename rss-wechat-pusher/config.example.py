@@ -45,8 +45,10 @@ WEWE_RSS_URL = os.getenv("WEWE_RSS_URL") or "https://eason727.zeabur.app/feeds/a
 # RSS 源配置：每项为 (feed_url, source_type)
 # source_type: "wewe_rss" = 微信公众号（WeWe RSS），"rss" = 普通 RSS
 # 环境变量 FEEDS_JSON 可覆盖，格式：[["url1","wewe_rss"],["url2","rss"]]
-# 蚁景网安「网络安全日报」：由 generate_yijinglab_feed.py 在定时 workflow 内生成 generated_feeds/yijinglab.xml
-# （列表页按北京「今日」选日报，详情拆条；main.py 若发现该文件会自动追加为订阅源）。
+# 本地生成源（main.py 发现文件即自动追加）：
+# - generate_yijinglab_feed.py → generated_feeds/yijinglab.xml（蚁景日报拆条）
+# - generate_skylance_feed.py → generated_feeds/skylance.xml（Skylance 中文简报）
+# Skylance：SKYLANCE_FEED_DISABLE / FORCE / LOOKBACK_DAYS / HTTP_PROXY / MAX_ITEMS
 _feeds_json = os.getenv("FEEDS_JSON")
 FEEDS = (
     [(u, t) for u, t in json.loads(_feeds_json)] if _feeds_json
@@ -157,14 +159,18 @@ VULN_PUSH_FILTER = os.getenv("VULN_PUSH_FILTER", "1").strip().lower() not in (
 # 可选：覆盖默认组件白名单（列表）；不配则用 vuln_push_filter 内置（含 PHP/Spring/Nginx 等）
 # VULN_COMPONENT_WHITELIST = ["php", "spring", "nginx"]
 
-# 新闻/赛事/AI 四类：默认仅进每日 PDF；国家重点、重大AI、全国/顶级赛才发企微
+# 新闻/赛事/AI 四类：默认仅进每日 PDF；国家重点、重大AI、全国/顶级赛、重点赛道才发企微
 # SOFT_CATEGORY_FILTER=0 关闭；SOFT_PUSH_EXTRA_KEYWORDS 逗号追加放行词
+# 重点赛道（港/内地金融、马会、博彩福彩+安全）：WATCHLIST_FILTER=0 关闭；WATCHLIST_EXTRA_KEYWORDS 追加
 SOFT_CATEGORY_FILTER = os.getenv("SOFT_CATEGORY_FILTER", "1").strip().lower() not in (
     "0",
     "false",
     "no",
     "off",
 )
+
+# 跨源同事件去重：STORY_DEDUP_LLM=0 关闭灰区 LLM；STORY_DEDUP_SIM_RATIO 默认 0.68
+# 跟进稿（恢复/整改/二次通报等）保留推送并标【跟进】；日报挂到原事件下
 
 # 公众号噪声：规则未命中时用分类模型复核是否属网安/AI 情报（见 classifier.exclusion_reason）
 # 环境变量 NOISE_LLM_REVIEW=0 关闭；=all 时对全部 RSS 源复核

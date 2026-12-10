@@ -218,6 +218,7 @@ _CN_HOST_HINTS = (
     "miit.gov.cn",
     "cert.org.cn",
     "yijinglab",
+    "skylancesecurity.com",
     "aqniu.com",
     "ithome.com",
     "zhihu.com",
@@ -440,9 +441,13 @@ def _enrich_articles_for_brief(
 
 _BRIEF_SYSTEM = (
     "你是面向单位领导的网络安全值班编辑。根据当日资讯列表，输出 JSON（不要 markdown 围栏）："
-    '{"overview":"80-150字中文总览","bullets":["中文要点1","中文要点2"],"watch":["需关注1"]}'
-    "bullets 5到8条，突出实害、金融相关、监管通报、高危漏洞；watch 0到3条。"
-    "overview、bullets、watch 必须全部使用中文撰写；专有名词、CVE、产品名可保留英文，但句子主体必须是中文。"
+    '{"overview":"80-150字中文总览","bullets":["中文要点1"],"watch":["需关注1"],'
+    '"followups":[{"parent":"原事件简述","update":"今日进展或改进措施"}]}'
+    "bullets 5到8条。硬性优先：凡标注【重点关注】的条目必须写入 bullets；"
+    "凡标注【事件跟进】的，bullets 须写明「系此前某某事件的后续/改进」，禁止当成全新无关事件；"
+    "其次写实害、金融支付保险、监管通报、高危漏洞；watch 0到3条；"
+    "followups 0到5条，只收录确有后续进展或改进措施的项。"
+    "overview、bullets、watch、followups 必须全部使用中文撰写；专有名词、CVE、产品名可保留英文。"
     "不要编造列表中没有的事实；不要整句照抄英文标题。"
 )
 
@@ -467,16 +472,69 @@ def _parse_brief_json(raw: str) -> Optional[Dict[str, Any]]:
     overview = (data.get("overview") or "").strip()
     bullets = [str(x).strip() for x in (data.get("bullets") or []) if str(x).strip()][:8]
     watch = [str(x).strip() for x in (data.get("watch") or []) if str(x).strip()][:3]
+    followups: List[Dict[str, str]] = []
+    for row in data.get("followups") or []:
+        if not isinstance(row, dict):
+            continue
+        parent = str(row.get("parent") or "").strip()
+        update = str(row.get("update") or "").strip()
+        if parent and update:
+            followups.append({"parent": parent, "update": update})
+        if len(followups) >= 5:
+            break
     if not overview and not bullets:
         return None
-    return {"overview": overview, "bullets": bullets, "watch": watch}
+    return {
+        "overview": overview,
+        "bullets": bullets,
+        "watch": watch,
+        "followups": followups,
+    }
+
+
+def _parent_pool_for_followups(conn: sqlite3.Connection, day: str, days: int = 7) -> List[Dict[str, Any]]:
+    """近 N 日重大安全事件 / 高危漏洞，作跟进父事件池。"""
+    days = max(1, min(int(days or 7), 30))
+    try:
+        cur = conn.execute(
+            f"""SELECT link, title, IFNULL(summary,''), category, IFNULL(incident_priority,'')
+                FROM articles
+                WHERE category IN ('重大安全事件', '漏洞信息', '监管机构预警')
+                  AND (
+                    substr(IFNULL(published_str,''),1,10) >= date('{day}', '-{days} days')
+                    OR substr(IFNULL(first_seen_at,''),1,10) >= date('{day}', '-{days} days')
+                  )
+                ORDER BY published_str DESC
+                LIMIT 200"""
+        )
+    except Exception:
+        try:
+            cur = conn.execute(
+                """SELECT link, title, IFNULL(summary,''), category, IFNULL(incident_priority,'')
+                   FROM articles
+                   WHERE category IN ('重大安全事件', '漏洞信息', '监管机构预警')
+                   ORDER BY published_str DESC LIMIT 120"""
+            )
+        except Exception:
+            return []
+    out = []
+    for link, title, summary, category, pri in cur.fetchall():
+        out.append(
+            {
+                "link": link or "",
+                "title": title or "",
+                "summary": (summary or "")[:400],
+                "category": category or "",
+                "incident_priority": pri or "",
+            }
+        )
+    return out
 
 
 def _llm_daily_brief(day: str, articles: List[Dict[str, Any]]) -> Dict[str, Any]:
     from llm_utils import call_llm_with_fallback, get_llm_providers
 
     if not get_llm_providers() or not articles:
-        # 无 LLM：用分类计数做极简总览
         from collections import Counter
 
         c = Counter(a["category"] for a in articles)
@@ -485,25 +543,53 @@ def _llm_daily_brief(day: str, articles: List[Dict[str, Any]]) -> Dict[str, Any]
             "overview": f"{day} 共收录 {len(articles)} 条（{'、'.join(parts[:6])}）。",
             "bullets": [f"[{a['category']}] {a['title']}" for a in articles[:8]],
             "watch": [],
+            "followups": [],
         }
 
-    # 控制入模长度，优先前 50 条（库查询已按类别优先级排好）
+    def _rank_key(a: dict) -> tuple:
+        fu = 0 if a.get("is_followup") else 1
+        wl = 1
+        try:
+            from watchlist import is_watchlist_hit
+
+            if is_watchlist_hit(a.get("title") or "", a.get("summary") or ""):
+                wl = 0
+        except Exception:
+            pass
+        return (wl, fu)
+
+    ranked = sorted(articles, key=_rank_key)
+
     lines = []
-    for i, a in enumerate(articles[:50], 1):
-        # 入模用中文标题；摘要截短，避免挤掉要点生成
+    for i, a in enumerate(ranked[:50], 1):
         sum_bit = (a.get("summary") or "").replace("\n", " ").strip()[:80]
+        flags = []
+        try:
+            from watchlist import is_watchlist_hit as _wl
+
+            if _wl(a.get("title") or "", a.get("summary") or ""):
+                flags.append("【重点关注】")
+        except Exception:
+            pass
+        if a.get("is_followup"):
+            flags.append("【事件跟进】")
+            parent = (a.get("_followup_of_title") or "").strip()
+            if parent:
+                sum_bit = f"原事件:{parent[:40]} | {sum_bit}" if sum_bit else f"原事件:{parent[:40]}"
+        flag = "".join(flags)
         lines.append(
-            f"{i}. [{a['category']}] {a['title']}"
+            f"{i}. {flag}[{a['category']}] {a['title']}"
             + (f" | {sum_bit}" if sum_bit else "")
         )
     user = (
-        f"日期：{day}\n共 {len(articles)} 条（下列为优先摘录 {min(50, len(articles))} 条）：\n"
+        f"日期：{day}\n共 {len(articles)} 条（下列为优先摘录 {min(50, len(articles))} 条；"
+        f"【重点关注】必须进 bullets；【事件跟进】须写明系此前事件后续，并填 followups）：\n"
         + "\n".join(lines)
-        + "\n\n请用中文输出 overview / bullets / watch。"
+        + "\n\n请用中文输出 overview / bullets / watch / followups。"
     )
     raw = call_llm_with_fallback(
         [{"role": "user", "content": user}],
-        max_tokens=1200,
+        max_tokens=1400,
         system=_BRIEF_SYSTEM,
     )
     parsed = _parse_brief_json(raw or "")
@@ -514,6 +600,7 @@ def _llm_daily_brief(day: str, articles: List[Dict[str, Any]]) -> Dict[str, Any]
         "overview": f"{day} 共收录 {len(articles)} 条资讯。",
         "bullets": [f"[{a['category']}] {a['title']}" for a in articles[:8]],
         "watch": [],
+        "followups": [],
     }
 
 
@@ -666,6 +753,8 @@ def build_pdf_bytes(
     articles: List[Dict[str, Any]],
     *,
     push_counts: Optional[Dict[str, int]] = None,
+    followup_groups: Optional[List[Dict[str, Any]]] = None,
+    list_articles: Optional[List[Dict[str, Any]]] = None,
 ) -> bytes:
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -833,21 +922,86 @@ def build_pdf_bytes(
         story.append(Spacer(1, 6))
 
     story.append(HRFlowable(width="100%", thickness=0.6, color=_hex_color("#D6D3D1"), spaceAfter=4))
-    story.append(p("一、要点总览", h_s))
+
+    sec_n = 0
+
+    def _next_sec(title: str) -> str:
+        nonlocal sec_n
+        sec_n += 1
+        # 一、二、三…
+        labels = "一二三四五六七八九十"
+        lab = labels[sec_n - 1] if sec_n <= len(labels) else str(sec_n)
+        return f"{lab}、{title}"
+
+    # 重点赛道块（港/内地金融、马会、博彩福彩）
+    try:
+        from watchlist import is_watchlist_hit
+
+        watch_arts = [
+            a
+            for a in articles
+            if is_watchlist_hit(a.get("title") or "", a.get("summary") or "")
+        ]
+    except Exception:
+        watch_arts = []
+    if watch_arts:
+        story.append(p(_next_sec("重点关注（金融 / 马会 / 博彩福彩）"), h_s))
+        for i, a in enumerate(watch_arts[:12], 1):
+            t = (a.get("title") or "").strip() or "（无标题）"
+            story.append(p(f"{i}. [{a.get('category') or ''}] {t}", bullet_s))
+        story.append(Spacer(1, 4))
+
+    # 事件跟进：规则挂靠 + LLM followups
+    fu_groups = list(followup_groups or [])
+    llm_fus = list(brief.get("followups") or [])
+    if fu_groups or llm_fus:
+        story.append(p(_next_sec("事件跟进（进展 / 改进措施）"), h_s))
+        shown = 0
+        for g in fu_groups[:6]:
+            pt = (g.get("parent_title") or "").strip() or "（原事件）"
+            story.append(p(f"原事件：{pt}", bullet_s))
+            for u in (g.get("updates") or [])[:3]:
+                ut = (u.get("title") or "").strip()
+                if ut:
+                    story.append(p(f"　· 今日进展：{ut}", small_s))
+                    shown += 1
+        for row in llm_fus[:5]:
+            parent = (row.get("parent") or "").strip()
+            update = (row.get("update") or "").strip()
+            if not parent or not update:
+                continue
+            # 避免与规则块完全重复
+            if any(parent[:16] in ((g.get("parent_title") or "")[:24]) for g in fu_groups):
+                continue
+            story.append(p(f"原事件：{parent}", bullet_s))
+            story.append(p(f"　· {update}", small_s))
+            shown += 1
+        if shown == 0 and not fu_groups:
+            for i, row in enumerate(llm_fus[:5], 1):
+                story.append(
+                    p(
+                        f"{i}. {(row.get('parent') or '')} → {(row.get('update') or '')}",
+                        bullet_s,
+                    )
+                )
+        story.append(Spacer(1, 4))
+
+    story.append(p(_next_sec("要点总览"), h_s))
     story.append(p(brief.get("overview") or "（无）", body_s))
-    story.append(p("二、今日要点", h_s))
+    story.append(p(_next_sec("今日要点"), h_s))
     for i, b in enumerate(brief.get("bullets") or [], 1):
         story.append(p(f"{i}. {b}", bullet_s))
     if brief.get("watch"):
-        story.append(p("三、需持续关注", h_s))
+        story.append(p(_next_sec("需持续关注"), h_s))
         for i, w in enumerate(brief["watch"], 1):
             story.append(p(f"{i}. {w}", bullet_s))
 
-    story.append(p("四、当日条目一览", h_s))
-    story.append(p("标题一行 + 可点击短链；长文请打开「中文摘要」。", small_s))
+    display_list = list_articles if list_articles is not None else articles
+    story.append(p(_next_sec("当日条目一览"), h_s))
+    story.append(p("同事件多源已合并；长文请打开「中文摘要」。", small_s))
 
     by_cat: Dict[str, List[Dict[str, Any]]] = {}
-    for a in articles:
+    for a in display_list:
         by_cat.setdefault(a.get("category") or "其他资讯", []).append(a)
 
     ordered_cats = [c for c in _CAT_ORDER if c in by_cat] + [
@@ -867,10 +1021,17 @@ def build_pdf_bytes(
             title = (a.get("title") or "").strip() or "（无标题）"
             mark = ""
             pt = a.get("push_type") or ""
+            if a.get("is_followup"):
+                mark += "　<font color=\"#9A3412\" size=\"7\">[跟进]</font>"
+            if int(a.get("_dup_count") or 0) > 0:
+                mark += (
+                    f"　<font color=\"#57534E\" size=\"7\">"
+                    f"[另有{int(a['_dup_count'])}源]</font>"
+                )
             if pt == "digest_only":
-                mark = "　<font color=\"#9A3412\" size=\"7\">[仅日报]</font>"
+                mark += "　<font color=\"#9A3412\" size=\"7\">[仅日报]</font>"
             elif (a.get("summary_url") or "").strip():
-                mark = "　<font color=\"#1D4ED8\" size=\"7\">[有摘要]</font>"
+                mark += "　<font color=\"#1D4ED8\" size=\"7\">[有摘要]</font>"
             block.append(Paragraph(f"· {_esc(title)}{mark}", item_s))
             link_parts: List[Tuple[str, str]] = []
             if a.get("link"):
@@ -917,11 +1078,68 @@ def generate_daily_brief(
             return {"day": day, "count": 0}
 
         articles = _enrich_articles_for_brief(articles, brief_day=day)
-        brief = _llm_daily_brief(day, articles)
-        push_counts = _beijing_day_push_counts(conn, day)
-        pdf_bytes = build_pdf_bytes(day, brief, articles, push_counts=push_counts)
 
-        result = {"day": day, "count": len(articles), "brief": brief, "push_counts": push_counts}
+        # 事件跟进挂靠 + 同事件列表合并
+        from story_dedup import attach_followups_to_parents, merge_articles_for_display
+
+        parent_pool = _parent_pool_for_followups(conn, day, days=7)
+        # 父池含当日条目，便于同日首报+跟进
+        parent_pool = parent_pool + [
+            {
+                "link": a.get("link") or "",
+                "title": a.get("title") or "",
+                "summary": a.get("summary") or "",
+                "category": a.get("category") or "",
+            }
+            for a in articles
+        ]
+        followup_groups = attach_followups_to_parents(articles, parent_pool)
+        # 回写 is_followup 到 articles（供 LLM / PDF）
+        for g in followup_groups:
+            for u in g.get("updates") or []:
+                lk = u.get("link") or ""
+                for a in articles:
+                    if lk and (a.get("link") or "") == lk:
+                        a["is_followup"] = True
+                        a["_followup_of_title"] = g.get("parent_title")
+                        a["_followup_of_link"] = g.get("parent_link")
+        list_articles = merge_articles_for_display(articles)
+        print(
+            f"[每日要点] 跟进组 {len(followup_groups)}，"
+            f"条目合并 {len(articles)}→{len(list_articles)}",
+            flush=True,
+        )
+
+        brief = _llm_daily_brief(day, articles)
+        # 规则挂靠兜底写入 brief.followups（LLM 未覆盖时）
+        if followup_groups and not brief.get("followups"):
+            brief["followups"] = [
+                {
+                    "parent": (g.get("parent_title") or "")[:80],
+                    "update": ((g.get("updates") or [{}])[0].get("title") or "")[:120],
+                }
+                for g in followup_groups[:5]
+                if (g.get("updates") or [])
+            ]
+
+        push_counts = _beijing_day_push_counts(conn, day)
+        pdf_bytes = build_pdf_bytes(
+            day,
+            brief,
+            articles,
+            push_counts=push_counts,
+            followup_groups=followup_groups,
+            list_articles=list_articles,
+        )
+
+        result = {
+            "day": day,
+            "count": len(articles),
+            "brief": brief,
+            "push_counts": push_counts,
+            "followup_groups": len(followup_groups),
+            "list_count": len(list_articles),
+        }
         if oss_enabled():
             prefix = brief_prefix()
             pdf_url = upload_pdf(f"{prefix}{day}.pdf", pdf_bytes)
@@ -933,6 +1151,8 @@ def generate_daily_brief(
                     "brief": brief,
                     "push_counts": push_counts,
                     "articles": articles,
+                    "list_articles": list_articles,
+                    "followup_groups": followup_groups,
                 },
             )
             result["pdf_url"] = pdf_url

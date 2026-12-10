@@ -10,6 +10,7 @@
   A. 国家/部委/央媒等发布的重点新闻
   B. 划时代或重大 AI 事件 / 重大 AI 技术突破
   C. 全国级或国际顶级赛事（校园赛已在噪声层剔除）
+  D. 重点赛道（港/内地金融银行、马会、博彩福彩 + 安全），见 watchlist.py
 
 环境变量：
   SOFT_CATEGORY_FILTER=0     — 关闭（四类照常推企微）
@@ -20,6 +21,8 @@ from __future__ import annotations
 import os
 import re
 from typing import List, Sequence, Tuple
+
+from watchlist import watchlist_match
 
 DIGEST_ONLY_CATEGORIES = frozenset(
     {
@@ -150,6 +153,10 @@ def should_push_soft_category(category: str, title: str, summary: str = "") -> T
     for pat in _extra_patterns():
         if pat.search(blob):
             return True, f"命中额外关键词: {pat.pattern}"
+
+    wl_ok, wl_reason = watchlist_match(title or "", summary or "")
+    if wl_ok:
+        return True, f"重点赛道: {wl_reason}"
 
     for pat in _STATE_RE:
         if pat.search(blob):

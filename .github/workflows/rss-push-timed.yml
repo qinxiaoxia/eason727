@@ -39,6 +39,13 @@ jobs:
       - name: Generate Yijinglab daily RSS (北京 9:30 档，每日一次)
         run: python rss-wechat-pusher/generate_yijinglab_feed.py
 
+      - name: Generate Skylance briefings RSS
+        run: python rss-wechat-pusher/generate_skylance_feed.py
+        env:
+          SKYLANCE_FEED_FORCE: ${{ secrets.SKYLANCE_FEED_FORCE }}
+          SKYLANCE_LOOKBACK_DAYS: ${{ secrets.SKYLANCE_LOOKBACK_DAYS }}
+          SKYLANCE_HTTP_PROXY: ${{ secrets.SKYLANCE_HTTP_PROXY }}
+
       - name: Run RSS Push
         env:
           WECHAT_WEBHOOK: ${{ secrets.WECHAT_WEBHOOK }}
@@ -63,6 +70,10 @@ jobs:
           VULN_SEVERITY_EXTRA: ${{ secrets.VULN_SEVERITY_EXTRA }}
           SOFT_CATEGORY_FILTER: ${{ secrets.SOFT_CATEGORY_FILTER }}
           SOFT_PUSH_EXTRA_KEYWORDS: ${{ secrets.SOFT_PUSH_EXTRA_KEYWORDS }}
+          WATCHLIST_FILTER: ${{ secrets.WATCHLIST_FILTER }}
+          WATCHLIST_EXTRA_KEYWORDS: ${{ secrets.WATCHLIST_EXTRA_KEYWORDS }}
+          STORY_DEDUP_LLM: ${{ secrets.STORY_DEDUP_LLM }}
+          STORY_DEDUP_SIM_RATIO: ${{ secrets.STORY_DEDUP_SIM_RATIO }}
           OSS_ACCESS_KEY_ID: ${{ secrets.OSS_ACCESS_KEY_ID }}
           OSS_ACCESS_KEY_SECRET: ${{ secrets.OSS_ACCESS_KEY_SECRET }}
           OSS_BUCKET: ${{ secrets.OSS_BUCKET }}
