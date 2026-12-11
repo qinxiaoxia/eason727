@@ -761,7 +761,6 @@ def build_pdf_bytes(
     from reportlab.lib.units import mm
     from reportlab.platypus import (
         HRFlowable,
-        KeepTogether,
         Paragraph,
         SimpleDocTemplate,
         Spacer,
@@ -865,8 +864,45 @@ def build_pdf_bytes(
             .replace("\n", "<br/>")
         )
 
+    def _title_href(a: Dict[str, Any]) -> str:
+        """中文 → 原帖；外文 → 中文摘要（无摘要则退回原帖）。"""
+        link = (a.get("link") or "").strip()
+        summary_url = (a.get("summary_url") or "").strip()
+        title = (a.get("title_orig") or a.get("title") or "").strip()
+        is_foreign = bool(a.get("is_english"))
+        if not is_foreign:
+            try:
+                from main import _should_translate_title
+
+                is_foreign = _should_translate_title(title) or (
+                    bool(link) and not _host_looks_chinese(link)
+                )
+            except Exception:
+                is_foreign = bool(link) and not _host_looks_chinese(link)
+        if is_foreign and summary_url:
+            return summary_url
+        return link
+
     def p(text: str, style=body_s):
         return Paragraph(_esc(text), style)
+
+    def p_linked_title(
+        title: str,
+        href: str,
+        style,
+        *,
+        prefix: str = "",
+        suffix_html: str = "",
+    ):
+        """标题本身可点：有 href 则蓝字下划线，无则纯文本。"""
+        t = _esc((title or "").strip() or "（无标题）")
+        u = (href or "").strip()
+        if u:
+            href_esc = u.replace("&", "&amp;").replace('"', "%22")
+            body = f'<link href="{href_esc}" color="blue"><u>{t}</u></link>'
+        else:
+            body = t
+        return Paragraph(f"{_esc(prefix)}{body}{suffix_html}", style)
 
     def p_links(parts: List[Tuple[str, str]], style=small_s):
         bits = []
@@ -947,11 +983,19 @@ def build_pdf_bytes(
     if watch_arts:
         story.append(p(_next_sec("重点关注（金融 / 马会 / 博彩福彩）"), h_s))
         for i, a in enumerate(watch_arts[:12], 1):
-            t = (a.get("title") or "").strip() or "（无标题）"
-            story.append(p(f"{i}. [{a.get('category') or ''}] {t}", bullet_s))
+            cat = (a.get("category") or "").strip()
+            prefix = f"{i}. [{cat}] " if cat else f"{i}. "
+            story.append(
+                p_linked_title(
+                    (a.get("title") or "").strip(),
+                    _title_href(a),
+                    bullet_s,
+                    prefix=prefix,
+                )
+            )
         story.append(Spacer(1, 4))
 
-    # 事件跟进：规则挂靠 + LLM followups
+    # 事件跟进：规则挂靠 + LLM followups（标题可点，规则同条目一览）
     fu_groups = list(followup_groups or [])
     llm_fus = list(brief.get("followups") or [])
     if fu_groups or llm_fus:
@@ -959,12 +1003,49 @@ def build_pdf_bytes(
         shown = 0
         for g in fu_groups[:6]:
             pt = (g.get("parent_title") or "").strip() or "（原事件）"
-            story.append(p(f"原事件：{pt}", bullet_s))
+            parent_art = {
+                "title": pt,
+                "link": (g.get("parent_link") or "").strip(),
+                "summary_url": "",
+                "is_english": False,
+            }
+            # 若父链在当日列表中，复用其摘要链/外文标记
+            pl = parent_art["link"]
+            if pl:
+                for a in articles:
+                    if (a.get("link") or "") == pl:
+                        parent_art["summary_url"] = a.get("summary_url") or ""
+                        parent_art["is_english"] = bool(a.get("is_english"))
+                        parent_art["title_orig"] = a.get("title_orig") or a.get("title") or pt
+                        break
+                if not parent_art["summary_url"]:
+                    parent_art["summary_url"] = _lookup_existing_summary_url(pl, "") or ""
+            story.append(
+                p_linked_title(pt, _title_href(parent_art), bullet_s, prefix="原事件：")
+            )
             for u in (g.get("updates") or [])[:3]:
                 ut = (u.get("title") or "").strip()
-                if ut:
-                    story.append(p(f"　· 今日进展：{ut}", small_s))
-                    shown += 1
+                if not ut:
+                    continue
+                # 跟进稿对齐当日已 enrich 的条目（摘要链 / 外文标记）
+                ul = (u.get("link") or "").strip()
+                u_art = dict(u)
+                if ul:
+                    for a in articles:
+                        if (a.get("link") or "") == ul:
+                            u_art["summary_url"] = a.get("summary_url") or u_art.get("summary_url") or ""
+                            u_art["is_english"] = bool(a.get("is_english"))
+                            u_art["title_orig"] = a.get("title_orig") or u_art.get("title") or ut
+                            break
+                story.append(
+                    p_linked_title(
+                        ut,
+                        _title_href(u_art),
+                        small_s,
+                        prefix="　· 今日进展：",
+                    )
+                )
+                shown += 1
         for row in llm_fus[:5]:
             parent = (row.get("parent") or "").strip()
             update = (row.get("update") or "").strip()
@@ -998,7 +1079,7 @@ def build_pdf_bytes(
 
     display_list = list_articles if list_articles is not None else articles
     story.append(p(_next_sec("当日条目一览"), h_s))
-    story.append(p("同事件多源已合并；长文请打开「中文摘要」。", small_s))
+    story.append(p("同事件多源已合并；点标题打开原帖或中文摘要。", small_s))
 
     by_cat: Dict[str, List[Dict[str, Any]]] = {}
     for a in display_list:
@@ -1017,8 +1098,6 @@ def build_pdf_bytes(
             )
         )
         for a in rows[:40]:
-            block = []
-            title = (a.get("title") or "").strip() or "（无标题）"
             mark = ""
             pt = a.get("push_type") or ""
             if a.get("is_followup"):
@@ -1030,21 +1109,16 @@ def build_pdf_bytes(
                 )
             if pt == "digest_only":
                 mark += "　<font color=\"#9A3412\" size=\"7\">[仅日报]</font>"
-            elif (a.get("summary_url") or "").strip():
-                mark += "　<font color=\"#1D4ED8\" size=\"7\">[有摘要]</font>"
-            block.append(Paragraph(f"· {_esc(title)}{mark}", item_s))
-            link_parts: List[Tuple[str, str]] = []
-            if a.get("link"):
-                if a.get("is_english") or a.get("summary_url"):
-                    link_parts.append(("原文", a["link"]))
-                    if a.get("summary_url"):
-                        link_parts.append(("中文摘要", a["summary_url"]))
-                else:
-                    link_parts.append(("原文", a["link"]))
-            lp = p_links(link_parts, small_s)
-            if lp is not None:
-                block.append(lp)
-            story.append(KeepTogether(block))
+            # 标题本身超链接：中文→原帖，外文→中文摘要；不再单独列「原文/摘要」
+            story.append(
+                p_linked_title(
+                    (a.get("title") or "").strip(),
+                    _title_href(a),
+                    item_s,
+                    prefix="· ",
+                    suffix_html=mark,
+                )
+            )
 
     story.append(Spacer(1, 10))
     story.append(HRFlowable(width="100%", thickness=0.5, color=_hex_color("#D6D3D1"), spaceAfter=4))
