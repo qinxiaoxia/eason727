@@ -66,7 +66,7 @@ _TOKEN_EN = re.compile(r"[A-Za-z][A-Za-z0-9\-.]{2,}")
 _ENTITY_HINTS = re.compile(
     r"(?:"
     r"国务院|财政部|国防部|移民局|司法部|央行|人民银行|金管局|私隐署|"
-    r"宏利|汇丰|渣打|恒生|中银|工行|建行|农行|交行|邮储|平安|人寿|再保险|银行|券商|保险|"
+    r"宏利|汇丰|渣打|恒生|中银|工行|建行|农行|交行|邮储|平安|人寿|再保险|"
     r"马会|赛马会|福彩|体彩|银联|支付宝|微信|"
     r"新能源|会计师公会|邮政|"
     r"HashiCorp|Fortra|DoorDash|Mixpanel|Transnet|PAYCO|Megaport|"
@@ -106,6 +106,32 @@ _STOP_TOKENS = frozenset(
         "news",
         "system",
         "global",
+    }
+)
+# 行业通配词：不能单独当作「同一机构」证据（否则开伯尔≈国民银行）
+_GENERIC_ENTITY_TOKENS = frozenset(
+    {
+        "银行",
+        "保险",
+        "券商",
+        "证券",
+        "支付",
+        "金融",
+        "医院",
+        "大学",
+        "政府",
+        "市政",
+        "bank",
+        "banks",
+        "insurer",
+        "insurance",
+        "payment",
+        "fintech",
+        "securities",
+        "broker",
+        "university",
+        "hospital",
+        "government",
     }
 )
 
@@ -154,12 +180,16 @@ def story_fingerprint(title: str, summary: str = "") -> Dict[str, object]:
         tokens.add(m.group(0).lower().replace(" ", ""))
     for m in _TOKEN_EN.finditer(title or ""):
         tok = m.group(0).lower()
-        if tok in _STOP_TOKENS or len(tok) < 3 or tok.startswith("cve-"):
+        # 英文专名至少 4 字符，避免 AI/IT/App 误伤
+        if tok in _STOP_TOKENS or len(tok) < 4 or tok.startswith("cve-"):
             continue
         tokens.add(tok)
     cn_grams = _cn_char_ngrams(title or "", 2) | _cn_char_ngrams(title or "", 3)
-    # 丢掉过于泛化的二字
-    cn_grams = {g for g in cn_grams if g not in _STOP_TOKENS and len(g) >= 2}
+    cn_grams = {
+        g
+        for g in cn_grams
+        if g not in _STOP_TOKENS and g not in _GENERIC_ENTITY_TOKENS and len(g) >= 2
+    }
     return {
         "norm": norm,
         "cves": cves,
@@ -169,15 +199,19 @@ def story_fingerprint(title: str, summary: str = "") -> Dict[str, object]:
     }
 
 
+def _specific_tokens(tokens: frozenset) -> frozenset:
+    return frozenset(t for t in tokens if t not in _GENERIC_ENTITY_TOKENS and t not in _STOP_TOKENS)
+
+
 def fingerprint_overlap(fa: Dict[str, object], fb: Dict[str, object]) -> float:
-    """0~1，越高越像同一事件。"""
+    """0~1，越高越像同一事件。通配行业词（银行/保险）不能单独判同事件。"""
     cves_a: frozenset = fa.get("cves") or frozenset()  # type: ignore
     cves_b: frozenset = fb.get("cves") or frozenset()  # type: ignore
     if cves_a and cves_b and cves_a & cves_b:
         return 0.95
 
-    tok_a: frozenset = fa.get("tokens") or frozenset()  # type: ignore
-    tok_b: frozenset = fb.get("tokens") or frozenset()  # type: ignore
+    tok_a = _specific_tokens(fa.get("tokens") or frozenset())  # type: ignore
+    tok_b = _specific_tokens(fb.get("tokens") or frozenset())  # type: ignore
     typ_a: frozenset = fa.get("types") or frozenset()  # type: ignore
     typ_b: frozenset = fb.get("types") or frozenset()  # type: ignore
     grams_a: frozenset = fa.get("cn_grams") or frozenset()  # type: ignore
@@ -194,24 +228,19 @@ def fingerprint_overlap(fa: Dict[str, object], fb: Dict[str, object]) -> float:
         gram_inter = len(shared_grams)
         union = len(grams_a | grams_b) or 1
         j = gram_inter / union
-        if gram_inter >= 6 and j >= 0.22:
+        if gram_inter >= 8 and j >= 0.28:
             score = max(score, 0.62 + 0.35 * j)
-        elif gram_inter >= 4 and j >= 0.18:
+        elif gram_inter >= 5 and j >= 0.22:
             score = max(score, 0.52 + 0.3 * j)
-        elif gram_inter >= 2 and j >= 0.12:
-            score = max(score, 0.42 + 0.25 * j)
-        elif gram_inter >= 1 and ent_hit >= 1:
-            score = max(score, 0.5)
+        elif gram_inter >= 3 and j >= 0.18 and ent_hit >= 1:
+            score = max(score, 0.48 + 0.25 * j)
 
-    if typ_a and typ_b and (typ_a & typ_b) and score >= 0.42:
-        score = min(1.0, score + 0.12)
+    if typ_a and typ_b and (typ_a & typ_b) and score >= 0.5:
+        score = min(1.0, score + 0.1)
 
-    # 实体命中 + 同类事件 → 强同事件
+    # 必须有具体专名重叠，才能因「同类实害」抬到同事件
     if ent_hit >= 1 and typ_a and typ_b and (typ_a & typ_b):
         score = max(score, 0.78)
-    # 仅共享机构类字窗（如「银行」「宏利」）也给基础分，便于跟进挂靠
-    if gram_inter >= 1 and score < 0.4:
-        score = max(score, 0.28 + 0.08 * min(gram_inter, 3))
 
     na, nb = str(fa.get("norm") or ""), str(fb.get("norm") or "")
     if na and nb and (na in nb or nb in na) and min(len(na), len(nb)) >= _MIN_CORE_LEN:

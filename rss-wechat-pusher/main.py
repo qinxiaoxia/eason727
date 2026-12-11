@@ -215,38 +215,26 @@ def _exclude_noise_items(conn, items):
     return kept
 
 
-def _recent_pushed_titles(conn, days: int = 14):
-    """已推送文章的 (title, link)，用于跨源去重。"""
-    try:
-        cur = conn.execute(
-            """SELECT a.title, a.link FROM articles a
-               INNER JOIN pushed p ON a.link = p.link
-               WHERE a.title IS NOT NULL AND a.title != ''
-               ORDER BY p.pushed_at DESC
-               LIMIT 800"""
-        )
-        return [(r[0], r[1]) for r in cur.fetchall()]
-    except Exception:
-        return []
-
-
-def _recent_article_titles_for_dedup(conn, days: int = 14, limit: int = 1200):
+def _recent_wechat_titles_for_dedup(conn, days: int = 14, limit: int = 800):
     """
-    近 N 天入库标题（含 digest_only / 未推），减少「仅日报收录后又被外媒推一遍」。
+    仅「已发企微」标题作跨源去重 prior（realtime/scheduled）。
+    不用 digest_only/未推/误杀的 dedup_skip，避免「仅入库未推」把可推重大事件打死。
     返回 ([(title, link), ...], {link: summary})
     """
     days = max(1, min(int(days or 14), 60))
-    limit = max(100, min(int(limit or 1200), 3000))
+    limit = max(100, min(int(limit or 800), 2000))
     try:
-        # published_str 多为 UTC 日期时间；再用 first_seen_at 兜底
         cur = conn.execute(
-            f"""SELECT title, link, IFNULL(summary, '') FROM articles
-                WHERE title IS NOT NULL AND title != ''
+            f"""SELECT a.title, a.link, IFNULL(a.summary, '')
+                FROM articles a
+                INNER JOIN pushed p ON a.link = p.link
+                WHERE a.title IS NOT NULL AND a.title != ''
+                  AND p.push_type IN ('realtime', 'scheduled')
                   AND (
-                    substr(IFNULL(published_str,''),1,10) >= date('now', '-{days} days')
-                    OR substr(IFNULL(first_seen_at,''),1,10) >= date('now', '-{days} days')
+                    substr(IFNULL(p.pushed_at,''),1,10) >= date('now', '-{days} days')
+                    OR substr(IFNULL(a.published_str,''),1,10) >= date('now', '-{days} days')
                   )
-                ORDER BY IFNULL(published_str,''), IFNULL(first_seen_at,'') DESC
+                ORDER BY p.pushed_at DESC
                 LIMIT {limit}"""
         )
         rows = cur.fetchall()
@@ -254,12 +242,14 @@ def _recent_article_titles_for_dedup(conn, days: int = 14, limit: int = 1200):
         summaries = {r[1]: (r[2] or "")[:400] for r in rows if r[1]}
         return titles, summaries
     except Exception:
-        # 兼容无 first_seen_at 的旧库
         try:
             cur = conn.execute(
-                """SELECT title, link, IFNULL(summary, '') FROM articles
-                   WHERE title IS NOT NULL AND title != ''
-                   ORDER BY published_str DESC LIMIT 800"""
+                """SELECT a.title, a.link, IFNULL(a.summary, '')
+                   FROM articles a
+                   INNER JOIN pushed p ON a.link = p.link
+                   WHERE p.push_type IN ('realtime', 'scheduled')
+                     AND a.title IS NOT NULL AND a.title != ''
+                   ORDER BY p.pushed_at DESC LIMIT 800"""
             )
             rows = cur.fetchall()
             return [(r[0], r[1]) for r in rows], {
@@ -269,25 +259,45 @@ def _recent_article_titles_for_dedup(conn, days: int = 14, limit: int = 1200):
             return [], {}
 
 
+def _repair_false_dedup_skips(conn) -> int:
+    """
+    清掉近 2 日被误标的 dedup_skip（尤其 Skylance 重大事件），便于本轮重新进入推送队列。
+    仅删 push_type=dedup_skip，不改 articles。
+    """
+    try:
+        cur = conn.execute(
+            """DELETE FROM pushed
+               WHERE push_type = 'dedup_skip'
+                 AND pushed_at >= datetime('now', '-2 days')
+                 AND (
+                   link LIKE '%skylancesecurity.com%'
+                   OR link IN (
+                     SELECT a.link FROM articles a
+                     WHERE a.category IN ('重大安全事件', '监管机构预警')
+                       AND IFNULL(a.first_seen_at,'') >= datetime('now', '-2 days')
+                   )
+                 )"""
+        )
+        n = cur.rowcount if cur.rowcount is not None else 0
+        conn.commit()
+        if n:
+            print(f"[去重] 已清除近 2 日可疑 dedup_skip {n} 条，等待重推", flush=True)
+        return int(n or 0)
+    except Exception as e:
+        print(f"[去重] 清除误杀 dedup_skip 失败: {e}", flush=True)
+        return 0
+
+
 def _dedupe_cross_source(conn, items):
     """
-    跨网站同一事件只推一条：与近两周入库标题 + 本批次互比。
+    跨网站同一事件只推一条：与近两周「已发企微」标题 + 本批次互比。
     纯转载 → pushed(dedup_skip)；实质跟进稿保留并带 _followup_of_*。
     """
     if not items:
         return []
     from story_dedup import dedupe_items_keep_first
 
-    prior_articles, prior_sums = _recent_article_titles_for_dedup(conn, days=14)
-    # 已推标题优先排前面（同事件时更倾向保留「先推过的」作 prior）
-    prior_pushed = _recent_pushed_titles(conn)
-    seen_links = set()
-    prior = []
-    for t, l in prior_pushed + prior_articles:
-        if not l or l in seen_links:
-            continue
-        seen_links.add(l)
-        prior.append((t, l))
+    prior, prior_sums = _recent_wechat_titles_for_dedup(conn, days=14)
 
     kept, dropped = dedupe_items_keep_first(
         items, prior_titles=prior, prior_summaries=prior_sums
@@ -1954,6 +1964,8 @@ def main():
     conn.execute("PRAGMA busy_timeout = 30000")
     conn.execute("PRAGMA journal_mode = WAL")
     init_db(conn)
+    # 修复：指纹误杀（如「银行」通配）导致的 dedup_skip，允许本轮重推
+    _repair_false_dedup_skips(conn)
     known_meta = get_known_article_meta(conn)
     excluded_links = get_excluded_links(conn)
     pushed = get_pushed_links(conn)
