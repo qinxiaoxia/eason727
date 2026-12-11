@@ -309,43 +309,47 @@ def classify_pair(
     threshold: float = _SIM_RATIO,
 ) -> str:
     """
-    返回: same_event | followup | distinct | gray
+    返回: same_event | maybe_followup | distinct | gray
+
+    规则层不再直接认定 followup：疑似跟进一律 maybe_followup，须 LLM 确认
+    「实质进展」（扩大 / 根本扭转 / 行业因该事件加强防御）。
     """
     sim = combined_similarity(title_a, title_b, summary_a, summary_b)
     follow_b = is_followup_title(title_b, summary_b)
-    follow_a = is_followup_title(title_a, summary_a)
     fa = story_fingerprint(title_a, summary_a)
     fb = story_fingerprint(title_b, summary_b)
     ov = fingerprint_overlap(fa, fb)
+    spec_a = _specific_tokens(fa.get("tokens") or frozenset())  # type: ignore
+    spec_b = _specific_tokens(fb.get("tokens") or frozenset())  # type: ignore
     shared_anchor = bool(
-        (fa.get("tokens") or frozenset()) & (fb.get("tokens") or frozenset())  # type: ignore
+        (spec_a & spec_b)
         or (fa.get("cn_grams") or frozenset()) & (fb.get("cn_grams") or frozenset())  # type: ignore
     )
 
+    # 高相似且无跟进线索 → 同事件转载
     if sim >= max(threshold, 0.78):
-        if follow_b and not follow_a:
-            return "followup"
-        if follow_b and sim < 0.93:
-            return "followup"
+        if follow_b or shared_anchor:
+            return "maybe_followup"
         return "same_event"
 
     if sim >= threshold:
-        if follow_b:
-            return "followup"
+        if follow_b or shared_anchor:
+            return "maybe_followup"
         return "same_event"
 
     if ov >= 0.75:
         if follow_b:
-            return "followup"
+            return "maybe_followup"
         return "same_event"
 
-    # 明确跟进词 + 共享机构/字窗锚点 → 跟进（阈值放宽）
+    # 跟进词 + 锚点 / 中等相关 → 交 LLM 判定是否实质进展
     if follow_b and shared_anchor and max(sim, ov) >= 0.22:
-        return "followup"
+        return "maybe_followup"
+
+    if _GRAY_LOW <= max(sim, ov) < threshold and shared_anchor:
+        return "maybe_followup" if follow_b else "gray"
 
     if _GRAY_LOW <= sim < threshold or (0.5 <= ov < 0.75 and sim >= _GRAY_LOW):
-        if follow_b and (ov >= 0.4 or shared_anchor):
-            return "followup"
         return "gray"
 
     return "distinct"
@@ -380,46 +384,42 @@ def match_against(
 ) -> Optional[Tuple[str, str, str]]:
     """
     返回 (verdict, matched_title, matched_link)；
-    verdict 为 same_event | followup；无匹配返回 None。
-    灰区不在此消化（留给 LLM 批处理）。
+    verdict 为 same_event | maybe_followup；无匹配 / gray 返回 None（由 collect 处理）。
     """
     sums = candidate_summaries or {}
-    best_gray: Optional[Tuple[float, str, str]] = None
     for other_title, other_link in candidates:
         other_sum = sums.get(other_link, "")
         verdict = classify_pair(
             other_title, title, other_sum, summary, threshold=threshold
         )
-        if verdict in ("same_event", "followup"):
+        if verdict in ("same_event", "maybe_followup"):
             return verdict, other_title, other_link
-        if verdict == "gray":
-            sim = combined_similarity(title, other_title, summary, other_sum)
-            if best_gray is None or sim > best_gray[0]:
-                best_gray = (sim, other_title, other_link)
-    # 灰区交给调用方收集，这里仍返回 None
     return None
 
 
-def collect_gray_candidates(
+def collect_llm_candidates(
     title: str,
     summary: str,
     candidates: Sequence[Tuple[str, str]],
     threshold: float = _SIM_RATIO,
     candidate_summaries: Optional[Dict[str, str]] = None,
     limit: int = 3,
-) -> List[Tuple[str, str, float]]:
-    """灰区候选：[(other_title, other_link, score), ...] 按分降序。"""
+) -> List[Tuple[str, str, float, str]]:
+    """
+    待 LLM 判定的候选：[(other_title, other_link, score, hint), ...]
+    hint: gray | maybe_followup
+    """
     sums = candidate_summaries or {}
-    out: List[Tuple[str, str, float]] = []
+    out: List[Tuple[str, str, float, str]] = []
     for other_title, other_link in candidates:
         other_sum = sums.get(other_link, "")
         verdict = classify_pair(
             other_title, title, other_sum, summary, threshold=threshold
         )
-        if verdict != "gray":
+        if verdict not in ("gray", "maybe_followup"):
             continue
         score = combined_similarity(title, other_title, summary, other_sum)
-        out.append((other_title, other_link, score))
+        out.append((other_title, other_link, score, verdict))
     out.sort(key=lambda x: -x[2])
     return out[:limit]
 
@@ -433,15 +433,14 @@ def dedupe_items_keep_first(
 ) -> Tuple[List[dict], List[dict]]:
     """
     批次内 + 相对已有标题去重。
-    保留先出现的；纯转载进 dropped；跟进入 kept 并带 _followup_of_*。
-    灰区在启用 LLM 时二次判定。
+    纯转载 → dropped；疑似跟进/灰区 → LLM 严格确认实质进展后才标 is_followup。
     """
     prior = list(prior_titles or [])
     sums = dict(prior_summaries or {})
     kept: List[dict] = []
     dropped: List[dict] = []
     seen_local: List[Tuple[str, str]] = []
-    gray_queue: List[dict] = []  # 暂存待 LLM 的 item 上下文
+    llm_queue: List[dict] = []
 
     def _all_cands() -> List[Tuple[str, str]]:
         return prior + seen_local
@@ -453,9 +452,7 @@ def dedupe_items_keep_first(
         if summary and link:
             sums[link] = summary
 
-        hit = match_against(
-            title, _all_cands(), threshold, summary, sums
-        )
+        hit = match_against(title, _all_cands(), threshold, summary, sums)
         if hit:
             verdict, mt, ml = hit
             if verdict == "same_event":
@@ -464,24 +461,28 @@ def dedupe_items_keep_first(
                 dup["dedup_of_link"] = ml
                 dropped.append(dup)
                 continue
-            # followup：保留
-            it = dict(item)
-            it["is_followup"] = True
-            it["_followup_of_title"] = mt
-            it["_followup_of_link"] = ml
-            kept.append(it)
-            if title and link:
-                seen_local.append((title, link))
-            continue
-
-        grays = collect_gray_candidates(
-            title, summary, _all_cands(), threshold, sums, limit=2
-        )
-        if grays:
-            gray_queue.append(
+            # maybe_followup：交 LLM，不得规则直接放行
+            llm_queue.append(
                 {
                     "item": item,
-                    "grays": grays,
+                    "parent_title": mt,
+                    "parent_link": ml,
+                    "hint": "maybe_followup",
+                }
+            )
+            continue
+
+        cands = collect_llm_candidates(
+            title, summary, _all_cands(), threshold, sums, limit=2
+        )
+        if cands:
+            gt, gl, _, hint = cands[0]
+            llm_queue.append(
+                {
+                    "item": item,
+                    "parent_title": gt,
+                    "parent_link": gl,
+                    "hint": hint,
                 }
             )
             continue
@@ -490,7 +491,6 @@ def dedupe_items_keep_first(
         if title and link:
             seen_local.append((title, link))
 
-    # 灰区：LLM 或保守按 distinct 保留
     if use_llm is None:
         use_llm = (os.getenv("STORY_DEDUP_LLM", "1") or "1").strip().lower() not in (
             "0",
@@ -500,49 +500,50 @@ def dedupe_items_keep_first(
         )
 
     llm_verdicts: Dict[str, str] = {}
-    if gray_queue and use_llm:
+    if llm_queue and use_llm:
         try:
-            from story_dedup_llm import resolve_gray_pairs
+            from story_dedup_llm import resolve_relation_pairs
 
             pairs = []
-            for g in gray_queue:
+            for g in llm_queue:
                 it = g["item"]
-                gt, gl, _ = g["grays"][0]
                 pairs.append(
                     {
-                        "id": it.get("link") or id(it),
+                        "id": it.get("link") or str(id(it)),
                         "new_title": it.get("title") or "",
-                        "new_summary": (it.get("summary") or "")[:200],
-                        "old_title": gt,
-                        "old_summary": (sums.get(gl) or "")[:200],
-                        "old_link": gl,
+                        "new_summary": (it.get("summary") or "")[:280],
+                        "old_title": g.get("parent_title") or "",
+                        "old_summary": (sums.get(g.get("parent_link") or "") or "")[:280],
+                        "old_link": g.get("parent_link") or "",
+                        "hint": g.get("hint") or "gray",
                     }
                 )
-            llm_verdicts = resolve_gray_pairs(pairs)
+            llm_verdicts = resolve_relation_pairs(pairs)
         except Exception as e:
-            print(f"[去重] LLM 灰区失败，灰区按独立事件保留: {e}", flush=True)
+            print(f"[去重] LLM 关系判定失败，疑似跟进按独立事件保留: {e}", flush=True)
 
-    for g in gray_queue:
+    for g in llm_queue:
         it = dict(g["item"])
         title = it.get("title") or ""
         link = it.get("link") or ""
-        gt, gl, _ = g["grays"][0]
+        mt = g.get("parent_title") or ""
+        ml = g.get("parent_link") or ""
         key = link or str(id(g["item"]))
+        # 无 LLM 时：不标跟进（避免假阳性）；也不当转载丢弃
         verdict = (llm_verdicts.get(key) or "distinct").strip().lower()
         if verdict == "same_event":
-            it["dedup_of_title"] = gt
-            it["dedup_of_link"] = gl
+            it["dedup_of_title"] = mt
+            it["dedup_of_link"] = ml
             dropped.append(it)
             continue
         if verdict == "followup":
             it["is_followup"] = True
-            it["_followup_of_title"] = gt
-            it["_followup_of_link"] = gl
+            it["_followup_of_title"] = mt
+            it["_followup_of_link"] = ml
             kept.append(it)
             if title and link:
                 seen_local.append((title, link))
             continue
-        # distinct / unknown
         kept.append(it)
         if title and link:
             seen_local.append((title, link))
@@ -556,7 +557,7 @@ def merge_articles_for_display(
 ) -> List[dict]:
     """
     日报条目一览：同事件合并，主条保留，附 _dup_count / _dup_titles。
-    跟进稿不合并进主条（单独保留，带 is_followup）。
+    已确认跟进稿（is_followup）不并进转载桶。
     """
     if not articles:
         return []
@@ -564,31 +565,12 @@ def merge_articles_for_display(
     for a in articles:
         title = a.get("title") or ""
         summary = a.get("summary") or ""
+        if a.get("is_followup"):
+            out.append(dict(a))
+            continue
         merged = False
         for primary in out:
-            if primary.get("is_followup") or a.get("is_followup"):
-                # 跟进与其父可能相似，但不并进「转载」桶
-                v = classify_pair(
-                    primary.get("title") or "",
-                    title,
-                    primary.get("summary") or "",
-                    summary,
-                    threshold=threshold,
-                )
-                if v == "followup":
-                    a = dict(a)
-                    a["is_followup"] = True
-                    a["_followup_of_title"] = primary.get("title")
-                    a["_followup_of_link"] = primary.get("link")
-                    break
-                if v == "same_event":
-                    primary["_dup_count"] = int(primary.get("_dup_count") or 0) + 1
-                    titles = list(primary.get("_dup_titles") or [])
-                    if title:
-                        titles.append(title)
-                    primary["_dup_titles"] = titles[:5]
-                    merged = True
-                    break
+            if primary.get("is_followup"):
                 continue
             v = classify_pair(
                 primary.get("title") or "",
@@ -605,12 +587,6 @@ def merge_articles_for_display(
                 primary["_dup_titles"] = titles[:5]
                 merged = True
                 break
-            if v == "followup":
-                a = dict(a)
-                a["is_followup"] = True
-                a["_followup_of_title"] = primary.get("title")
-                a["_followup_of_link"] = primary.get("link")
-                break
         if not merged:
             out.append(dict(a))
     return out
@@ -622,19 +598,18 @@ def attach_followups_to_parents(
     threshold: float = _SIM_RATIO,
 ) -> List[dict]:
     """
-    将当日跟进稿挂到父事件；返回
-    [{"parent_title","parent_link","parent_category","updates":[article,...]}, ...]
+    将「LLM 已确认」或本函数经 LLM 新确认的跟进稿挂到父事件。
+    返回 [{"parent_title","parent_link","parent_category","updates":[...]}, ...]
     """
-    # 先给当日稿打跟进标记
     marked = []
+    pending_llm: List[dict] = []
+
     for a in day_articles:
         aa = dict(a)
         if aa.get("is_followup") and aa.get("_followup_of_link"):
             marked.append(aa)
             continue
-        if not is_followup_title(aa.get("title") or "", aa.get("summary") or ""):
-            continue
-        # 在父池中找
+        # 候选：标题含进展词，或与父池高相关
         best = None
         best_score = 0.0
         for p in parent_pool:
@@ -649,15 +624,45 @@ def attach_followups_to_parents(
             if score > best_score:
                 best_score = score
                 best = p
-        # 跟进稿父事件匹配放宽：有共享锚点即可
-        min_score = 0.22 if is_followup_title(aa.get("title") or "", aa.get("summary") or "") else max(
-            0.5, threshold - 0.12
-        )
-        if best and best_score >= min_score:
-            aa["is_followup"] = True
-            aa["_followup_of_title"] = best.get("title")
-            aa["_followup_of_link"] = best.get("link")
-            marked.append(aa)
+        hint_fu = is_followup_title(aa.get("title") or "", aa.get("summary") or "")
+        if not best or best_score < 0.35:
+            continue
+        if not hint_fu and best_score < max(0.55, threshold - 0.05):
+            continue
+        pending_llm.append({"item": aa, "parent": best, "score": best_score})
+
+    if pending_llm:
+        try:
+            from story_dedup_llm import resolve_relation_pairs
+
+            pairs = []
+            for row in pending_llm:
+                it = row["item"]
+                p = row["parent"]
+                pairs.append(
+                    {
+                        "id": it.get("link") or str(id(it)),
+                        "new_title": it.get("title") or "",
+                        "new_summary": (it.get("summary") or "")[:280],
+                        "old_title": p.get("title") or "",
+                        "old_summary": (p.get("summary") or "")[:280],
+                        "old_link": p.get("link") or "",
+                        "hint": "maybe_followup",
+                    }
+                )
+            verdicts = resolve_relation_pairs(pairs)
+            for row in pending_llm:
+                it = row["item"]
+                p = row["parent"]
+                key = it.get("link") or str(id(it))
+                if (verdicts.get(key) or "").strip().lower() != "followup":
+                    continue
+                it["is_followup"] = True
+                it["_followup_of_title"] = p.get("title")
+                it["_followup_of_link"] = p.get("link")
+                marked.append(it)
+        except Exception as e:
+            print(f"[日报跟进] LLM 确认失败，跳过规则挂靠: {e}", flush=True)
 
     groups: Dict[str, dict] = {}
     for a in marked:

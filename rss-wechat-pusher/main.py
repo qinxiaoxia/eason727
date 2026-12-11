@@ -1750,6 +1750,65 @@ def _ensure_chinese_body_summary(item: dict, display_title: str) -> str:
     return url
 
 
+def _lookup_article_row(link: str) -> dict:
+    """从库取父事件标题/中文标题/摘要链，失败返回空 dict。"""
+    link = (link or "").strip()
+    if not link:
+        return {}
+    try:
+        conn = sqlite3.connect(DB_PATH, timeout=10)
+        try:
+            cur = conn.execute("PRAGMA table_info(articles)")
+            cols = {r[1] for r in cur.fetchall()}
+            select = ["title", "summary", "link", "author", "source_url", "published_str"]
+            for c in ("title_zh", "summary_url", "summary_zh"):
+                if c in cols:
+                    select.append(c)
+            row = conn.execute(
+                f"SELECT {', '.join(select)} FROM articles WHERE link = ? LIMIT 1",
+                (link,),
+            ).fetchone()
+            if not row:
+                return {}
+            return dict(zip(select, row))
+        finally:
+            conn.close()
+    except Exception:
+        return {}
+
+
+def _display_title_zh(title: str, title_zh: str = "", *, translate: bool = True) -> str:
+    """展示用中文标题（已有 title_zh 优先，否则按需翻译）。"""
+    zh = (title_zh or "").strip()
+    if zh:
+        return zh[:80] + ("..." if len(zh) > 80 else "")
+    full = (title or "").strip()
+    raw = full[:80] + ("..." if len(full) > 80 else "")
+    if not translate or not full:
+        return raw
+    try:
+        from config import TRANSLATE_ENABLED
+    except ImportError:
+        TRANSLATE_ENABLED = True
+    if TRANSLATE_ENABLED and _should_translate_title(full):
+        t, ok = _translate_title_for_display(full)
+        if ok and t:
+            return f"{t}（译）"
+    return raw
+
+
+def _parent_item_for_summary(parent_row: dict, fallback_title: str, fallback_link: str) -> dict:
+    return {
+        "title": parent_row.get("title") or fallback_title,
+        "summary": parent_row.get("summary") or parent_row.get("summary_zh") or "",
+        "link": parent_row.get("link") or fallback_link,
+        "author": parent_row.get("author") or "",
+        "source_url": parent_row.get("source_url") or "",
+        "published_str": parent_row.get("published_str") or "",
+        "summary_url": parent_row.get("summary_url") or "",
+    }
+
+
 def _build_single_category_content(category, items):
     """构建单个分类的 Markdown 内容（使用 comment 灰色字体，视觉更紧凑）"""
     try:
@@ -1760,28 +1819,25 @@ def _build_single_category_content(category, items):
     lines = [f"### {emoji} {category}", ""]
     for item in items:
         full = (item.get("title") or "").strip()
-        raw_title = full[:80] + ("..." if len(full) > 80 else "")
-        translated = False
-        # 用完整标题判断是否该译、并送入模型（避免 80 字截断误判「已有中文」或漏译后半段英文）
-        if TRANSLATE_ENABLED and full and _should_translate_title(full):
-            title, translated = _translate_title_for_display(full)
-        else:
-            title = raw_title
-        if translated:
-            title = f"{title}（译）"
-        if item.get("is_followup"):
-            parent = (item.get("_followup_of_title") or "").strip()
-            prefix = "【跟进】"
-            if parent and prefix not in title:
-                title = f"{prefix}{title}"
-            elif prefix not in title:
-                title = f"{prefix}{title}"
-        link = item["link"] or ""
+        title = _display_title_zh(full, item.get("title_zh") or "", translate=True)
+        is_fu = bool(item.get("is_followup"))
+        if is_fu and "【跟进】" not in title:
+            title = f"【跟进】{title}"
+        link = item.get("link") or ""
         time_str = item.get("published_str") or ""
         feed_url = item.get("source_url") or ""
         st = item.get("source_type") or _source_type_for_feed_url(feed_url)
         src = _source_bracket_label(item.get("author") or "", st, feed_url)
         title_safe = (title or "").replace("]", "］").replace("[", "［")
+        this_summary_url = (item.get("summary_url") or "").strip()
+        # 跟进项强制尽量出中文摘要；普通英文稿按原规则
+        if TRANSLATE_ENABLED and full and (
+            is_fu or _needs_chinese_body_summary(item, full)
+        ):
+            this_summary_url = _ensure_chinese_body_summary(item, title) or this_summary_url
+            if this_summary_url:
+                item["summary_url"] = this_summary_url
+
         lines.append(f"[{title_safe}]({link})")
         if category == "重大安全事件":
             pri = item.get("incident_priority")
@@ -1791,14 +1847,45 @@ def _build_single_category_content(category, items):
             lines.append(f"> {pri_t}　{time_str}（{src}）")
         else:
             lines.append(f"> {time_str}（{src}）")
-        if item.get("is_followup") and (item.get("_followup_of_title") or "").strip():
-            pt = (item.get("_followup_of_title") or "").strip()[:40]
-            lines.append(f"> 关联此前：{pt}")
-        # 英文稿 / 蚁景外链稿附中文摘要外链（OSS + 可读预览）
-        if TRANSLATE_ENABLED and full and _needs_chinese_body_summary(item, full):
-            summary_url = _ensure_chinese_body_summary(item, title)
-            if summary_url:
-                lines.append(f"> [中文摘要]({summary_url})")
+
+        if is_fu:
+            # 跟进项摘要在前，再写关联此前（标题译中文，链优先中文摘要）
+            if this_summary_url:
+                lines.append(f"> [中文摘要]({this_summary_url})")
+            parent_title_raw = (item.get("_followup_of_title") or "").strip()
+            parent_link = (item.get("_followup_of_link") or "").strip()
+            parent_row = _lookup_article_row(parent_link) if parent_link else {}
+            parent_zh = _display_title_zh(
+                parent_row.get("title") or parent_title_raw,
+                parent_row.get("title_zh") or "",
+                translate=True,
+            )
+            parent_item = _parent_item_for_summary(
+                parent_row, parent_title_raw, parent_link
+            )
+            parent_sum = (parent_row.get("summary_url") or "").strip()
+            if TRANSLATE_ENABLED and (parent_row.get("title") or parent_title_raw):
+                need = _needs_chinese_body_summary(
+                    parent_item, parent_row.get("title") or parent_title_raw
+                ) or _should_translate_title(
+                    parent_row.get("title") or parent_title_raw or ""
+                )
+                if need or not parent_sum:
+                    parent_sum = (
+                        _ensure_chinese_body_summary(parent_item, parent_zh) or parent_sum
+                    )
+            if parent_zh:
+                psafe = parent_zh.replace("]", "］").replace("[", "［")
+                # 关联项：中文标题 + 中文摘要链（可不贴英文原文）
+                if parent_sum:
+                    lines.append(f"> 关联此前：{psafe}")
+                    lines.append(f"> [中文摘要]({parent_sum})")
+                elif parent_link:
+                    lines.append(f"> 关联此前：[{psafe}]({parent_link})")
+                else:
+                    lines.append(f"> 关联此前：{psafe}")
+        elif this_summary_url:
+            lines.append(f"> [中文摘要]({this_summary_url})")
         lines.append("")
     return "\n".join(lines).strip()
 
