@@ -58,6 +58,8 @@ python3 ops_gap_report.py --days 7
 python3 ops_funnel_report.py --days 7
 python3 ops_feedback.py add --link 'https://...' --label miss_push --note '重点赛道被 soft'
 python3 ops_web.py
+# 只读情报 Agent（查库/缺口/漏斗 → 写结论；不推企微、不改配置）
+python3 intel_agent.py --offline "近7天重点赛道相对 Skylance 漏了什么"
 ```
 
 ## 待办（Phase 2/3）
