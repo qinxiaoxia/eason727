@@ -440,15 +440,22 @@ def _enrich_articles_for_brief(
 
 
 _BRIEF_SYSTEM = (
-    "你是面向单位领导的网络安全值班编辑。根据当日资讯列表，输出 JSON（不要 markdown 围栏）："
-    '{"overview":"80-150字中文总览","bullets":["中文要点1"],"watch":["需关注1"],'
-    '"followups":[{"parent":"原事件简述","update":"今日进展或改进措施"}]}'
-    "bullets 5到8条。硬性优先：凡标注【重点关注】的条目必须写入 bullets；"
-    "凡标注【事件跟进】的，bullets 须写明「系此前某某事件的后续/改进」，禁止当成全新无关事件；"
-    "其次写实害、金融支付保险、监管通报、高危漏洞；watch 0到3条；"
-    "followups 0到5条，只收录确有后续进展或改进措施的项。"
-    "overview、bullets、watch、followups 必须全部使用中文撰写；专有名词、CVE、产品名可保留英文。"
-    "不要编造列表中没有的事实；不要整句照抄英文标题。"
+    "你是面向单位分管领导的网络安全情报参谋（不是标题搬运工）。"
+    "根据资讯列表输出 JSON（不要 markdown 围栏）：\n"
+    '{"overview":"120-200字态势总览","finance_outlook":"150-280字金融·类金融网安态势",'
+    '"bullets":["要点1"],"watch":["需关注1"],'
+    '"followups":[{"parent":"原事件","update":"进展"}]}\n'
+    "【overview】先判断整体温度（平静/偏紧/多发），再点出 1～2 个主线（如勒索蔓延、供应链、监管加压），"
+    "最后点到对本单位值班的含义；禁止只写「共收录N条」。\n"
+    "【finance_outlook】专门写港/内地银行保险证券支付、马会/博彩福彩等「金融·类金融」网安态势：\n"
+    "  - 有相关条目：归纳攻击面（勒索/泄露/供应链/欺诈/核心系统中断）、地域与机构类型、是否出现跟进升级；"
+    "    用「态势判断 + 依据事件（点名机构/类型，勿堆砌标题）+ 值班启示」三段式，要透彻、可汇报；\n"
+    "  - 无相关条目：明确写「本期未见金融·类金融实害公开信息」，并补一句外围风险（如通用勒索/供应链是否可能外溢），勿编造事故。\n"
+    "【bullets】5到8条。硬性：【重点关注】必须写入；【事件跟进】须写明系此前事件后续；"
+    "其次实害、金融支付保险、监管、高危漏洞。每条用完整中文句，点出「谁+发生了什么+为何要紧」，禁止整句照抄英文标题。\n"
+    "【watch】0到3条，写仍未闭合、需盯防的线索。\n"
+    "【followups】0到5条，仅确有实质进展者。\n"
+    "全文中文；CVE/产品名可英文。严禁编造列表中没有的事实。"
 )
 
 
@@ -470,6 +477,7 @@ def _parse_brief_json(raw: str) -> Optional[Dict[str, Any]]:
     if not isinstance(data, dict):
         return None
     overview = (data.get("overview") or "").strip()
+    finance_outlook = (data.get("finance_outlook") or "").strip()
     bullets = [str(x).strip() for x in (data.get("bullets") or []) if str(x).strip()][:8]
     watch = [str(x).strip() for x in (data.get("watch") or []) if str(x).strip()][:3]
     followups: List[Dict[str, str]] = []
@@ -482,10 +490,11 @@ def _parse_brief_json(raw: str) -> Optional[Dict[str, Any]]:
             followups.append({"parent": parent, "update": update})
         if len(followups) >= 5:
             break
-    if not overview and not bullets:
+    if not overview and not bullets and not finance_outlook:
         return None
     return {
         "overview": overview,
+        "finance_outlook": finance_outlook,
         "bullets": bullets,
         "watch": watch,
         "followups": followups,
@@ -531,20 +540,49 @@ def _parent_pool_for_followups(conn: sqlite3.Connection, day: str, days: int = 7
     return out
 
 
-def _llm_daily_brief(day: str, articles: List[Dict[str, Any]]) -> Dict[str, Any]:
+def _fallback_brief(label: str, articles: List[Dict[str, Any]]) -> Dict[str, Any]:
+    from collections import Counter
+
+    c = Counter((a.get("category") or "其他") for a in articles)
+    parts = [f"{k}{v}条" for k, v in c.most_common()]
+    wl_n = 0
+    try:
+        from watchlist import is_watchlist_hit
+
+        wl_n = sum(
+            1
+            for a in articles
+            if is_watchlist_hit(a.get("title") or "", a.get("summary") or "")
+        )
+    except Exception:
+        pass
+    finance = (
+        f"{label} 重点赛道相关公开信息约 {wl_n} 条；其余以通用网安资讯为主。"
+        if wl_n
+        else f"{label} 未见明显金融·类金融实害公开信息，外围仍需关注勒索与供应链风险外溢。"
+    )
+    return {
+        "overview": f"{label} 共收录 {len(articles)} 条（{'、'.join(parts[:6])}）。",
+        "finance_outlook": finance,
+        "bullets": [
+            f"[{a.get('category') or ''}] {a.get('title') or ''}" for a in articles[:8]
+        ],
+        "watch": [],
+        "followups": [],
+    }
+
+
+def _llm_period_brief(
+    label: str,
+    articles: List[Dict[str, Any]],
+    *,
+    period_hint: str = "当日",
+) -> Dict[str, Any]:
+    """共用：日报 / 周报 LLM 提炼。"""
     from llm_utils import call_llm_with_fallback, get_llm_providers
 
     if not get_llm_providers() or not articles:
-        from collections import Counter
-
-        c = Counter(a["category"] for a in articles)
-        parts = [f"{k}{v}条" for k, v in c.most_common()]
-        return {
-            "overview": f"{day} 共收录 {len(articles)} 条（{'、'.join(parts[:6])}）。",
-            "bullets": [f"[{a['category']}] {a['title']}" for a in articles[:8]],
-            "watch": [],
-            "followups": [],
-        }
+        return _fallback_brief(label, articles)
 
     def _rank_key(a: dict) -> tuple:
         fu = 0 if a.get("is_followup") else 1
@@ -559,49 +597,68 @@ def _llm_daily_brief(day: str, articles: List[Dict[str, Any]]) -> Dict[str, Any]
         return (wl, fu)
 
     ranked = sorted(articles, key=_rank_key)
-
+    finance_lines = []
     lines = []
-    for i, a in enumerate(ranked[:50], 1):
-        sum_bit = (a.get("summary") or "").replace("\n", " ").strip()[:80]
+    for i, a in enumerate(ranked[:60], 1):
+        sum_bit = (a.get("summary") or "").replace("\n", " ").strip()[:100]
         flags = []
+        is_wl = False
         try:
             from watchlist import is_watchlist_hit as _wl
 
             if _wl(a.get("title") or "", a.get("summary") or ""):
                 flags.append("【重点关注】")
+                is_wl = True
         except Exception:
             pass
         if a.get("is_followup"):
             flags.append("【事件跟进】")
             parent = (a.get("_followup_of_title") or "").strip()
             if parent:
-                sum_bit = f"原事件:{parent[:40]} | {sum_bit}" if sum_bit else f"原事件:{parent[:40]}"
+                sum_bit = (
+                    f"原事件:{parent[:40]} | {sum_bit}" if sum_bit else f"原事件:{parent[:40]}"
+                )
         flag = "".join(flags)
-        lines.append(
-            f"{i}. {flag}[{a['category']}] {a['title']}"
+        line = (
+            f"{i}. {flag}[{a.get('category') or ''}] {a.get('title') or ''}"
             + (f" | {sum_bit}" if sum_bit else "")
         )
+        lines.append(line)
+        if is_wl:
+            finance_lines.append(line)
+
     user = (
-        f"日期：{day}\n共 {len(articles)} 条（下列为优先摘录 {min(50, len(articles))} 条；"
-        f"【重点关注】必须进 bullets；【事件跟进】须写明系此前事件后续，并填 followups）：\n"
+        f"周期：{label}（{period_hint}）\n"
+        f"共 {len(articles)} 条；下列优先摘录 {min(60, len(articles))} 条。\n"
+        f"其中【重点关注】（金融/马会/博彩福彩+安全）{len(finance_lines)} 条，"
+        f"写 finance_outlook 时务必吃透这些条目"
+        + ("；若为 0 条也要按规则写「未见实害」判断。\n" if not finance_lines else "。\n")
+        + "【重点关注】必须进 bullets；【事件跟进】须写明系此前后续并填 followups。\n\n"
+        + "—— 资讯列表 ——\n"
         + "\n".join(lines)
-        + "\n\n请用中文输出 overview / bullets / watch / followups。"
+    )
+    if finance_lines:
+        user += "\n\n—— 重点赛道子集（写态势时优先）——\n" + "\n".join(finance_lines[:20])
+    user += (
+        "\n\n请输出 overview、finance_outlook、bullets、watch、followups。"
+        "finance_outlook 要达到可直接念给领导听的深度，不要流水账。"
     )
     raw = call_llm_with_fallback(
         [{"role": "user", "content": user}],
-        max_tokens=1400,
+        max_tokens=2200,
         system=_BRIEF_SYSTEM,
     )
     parsed = _parse_brief_json(raw or "")
     if parsed:
+        if not (parsed.get("finance_outlook") or "").strip():
+            parsed["finance_outlook"] = _fallback_brief(label, articles)["finance_outlook"]
         return parsed
-    print("[每日要点] 要点 LLM 失败，使用中文条目兜底", flush=True)
-    return {
-        "overview": f"{day} 共收录 {len(articles)} 条资讯。",
-        "bullets": [f"[{a['category']}] {a['title']}" for a in articles[:8]],
-        "watch": [],
-        "followups": [],
-    }
+    print(f"[要点] LLM 失败，使用兜底（{label}）", flush=True)
+    return _fallback_brief(label, articles)
+
+
+def _llm_daily_brief(day: str, articles: List[Dict[str, Any]]) -> Dict[str, Any]:
+    return _llm_period_brief(day, articles, period_hint="每日要点")
 
 
 def _find_cjk_font() -> Tuple[str, int]:
@@ -755,6 +812,7 @@ def build_pdf_bytes(
     push_counts: Optional[Dict[str, int]] = None,
     followup_groups: Optional[List[Dict[str, Any]]] = None,
     list_articles: Optional[List[Dict[str, Any]]] = None,
+    doc_kind: str = "每日要点",
 ) -> bytes:
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -776,7 +834,7 @@ def build_pdf_bytes(
         canvas.saveState()
         canvas.setFillColor(_hex_color("#78716C"))
         canvas.setFont(font_name, 8)
-        canvas.drawString(18 * mm, 10 * mm, "内部参阅 · 网安情报每日要点")
+        canvas.drawString(18 * mm, 10 * mm, f"内部参阅 · 网安情报{doc_kind}")
         canvas.drawRightString(A4[0] - 18 * mm, 10 * mm, f"{day}  ·  第 {doc.page} 页")
         canvas.setStrokeColor(_hex_color("#E7E5E4"))
         canvas.setLineWidth(0.6)
@@ -790,7 +848,7 @@ def build_pdf_bytes(
         rightMargin=18 * mm,
         topMargin=16 * mm,
         bottomMargin=18 * mm,
-        title=f"网安情报每日要点 {day}",
+        title=f"网安情报{doc_kind} {day}",
     )
     styles = getSampleStyleSheet()
     title_s = ParagraphStyle(
@@ -937,8 +995,8 @@ def build_pdf_bytes(
         cat_counts[cat] = cat_counts.get(cat, 0) + 1
 
     story: List[Any] = [
-        p(f"网安情报每日要点（{day}）", title_s),
-        p("自动生成 · 内部快速浏览 · 细节以原文与中文摘要页为准", small_s),
+        p(f"网安情报{doc_kind}（{day}）", title_s),
+        p("自动生成 · 内部参阅 · 金融态势与要点供汇报引用；细节以原文与中文摘要为准", small_s),
         Spacer(1, 6),
         _stat_blocks(
             total=len(articles),
@@ -1067,9 +1125,24 @@ def build_pdf_bytes(
                 )
         story.append(Spacer(1, 4))
 
-    story.append(p(_next_sec("要点总览"), h_s))
+    story.append(p(_next_sec("态势总览"), h_s))
     story.append(p(brief.get("overview") or "（无）", body_s))
-    story.append(p(_next_sec("今日要点"), h_s))
+
+    # 金融·类金融态势（领导汇报重点）
+    fin = (brief.get("finance_outlook") or "").strip()
+    story.append(p(_next_sec("金融·类金融网络安全态势"), h_s))
+    if fin:
+        story.append(p(fin, body_s))
+    else:
+        story.append(
+            p(
+                "本期未见可归纳的金融·类金融实害公开信息；请结合重点关注条目与外围勒索/供应链风险研判。",
+                body_s,
+            )
+        )
+
+    bullet_title = "本周要点" if "周" in (doc_kind or "") else "今日要点"
+    story.append(p(_next_sec(bullet_title), h_s))
     for i, b in enumerate(brief.get("bullets") or [], 1):
         story.append(p(f"{i}. {b}", bullet_s))
     if brief.get("watch"):
@@ -1078,7 +1151,8 @@ def build_pdf_bytes(
             story.append(p(f"{i}. {w}", bullet_s))
 
     display_list = list_articles if list_articles is not None else articles
-    story.append(p(_next_sec("当日条目一览"), h_s))
+    list_title = "本周条目一览" if "周" in (doc_kind or "") else "当日条目一览"
+    story.append(p(_next_sec(list_title), h_s))
     story.append(p("同事件多源已合并；点标题打开原帖或中文摘要。", small_s))
 
     by_cat: Dict[str, List[Dict[str, Any]]] = {}
@@ -1204,6 +1278,7 @@ def generate_daily_brief(
             push_counts=push_counts,
             followup_groups=followup_groups,
             list_articles=list_articles,
+            doc_kind="每日要点",
         )
 
         result = {
@@ -1357,6 +1432,185 @@ def _notify_wechat_pdf(day: str, pdf_bytes: bytes) -> None:
             print(f"[每日要点] {name} PDF 推送失败: {e}", flush=True)
 
 
+def _iter_beijing_days(end_day: str, days: int) -> List[str]:
+    from datetime import datetime, timedelta
+
+    days = max(1, min(int(days), 14))
+    end = datetime.strptime(end_day[:10], "%Y-%m-%d").date()
+    return [(end - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days)]
+
+
+def _articles_for_day_range(
+    conn: sqlite3.Connection, end_day: str, days: int = 7
+) -> Tuple[List[Dict[str, Any]], Dict[str, int]]:
+    """近 N 个北京日：企微已推 + digest_only 去重合并；附 push_counts。"""
+    type_map: Dict[str, str] = {}
+    push_counts: Dict[str, int] = {}
+    for d in _iter_beijing_days(end_day, days):
+        tm = _pushed_type_map_on_beijing_day(conn, d, for_brief=True)
+        for link, pt in tm.items():
+            prev = type_map.get(link) or ""
+            rank = {"realtime": 3, "scheduled": 2, "digest_only": 1}
+            if rank.get(pt, 0) >= rank.get(prev, -1):
+                type_map[link] = pt
+        for k, v in _beijing_day_push_counts(conn, d).items():
+            push_counts[k] = push_counts.get(k, 0) + int(v or 0)
+    if not type_map:
+        return [], push_counts
+
+    # 复用单日查询结构
+    cur = conn.execute("PRAGMA table_info(articles)")
+    cols = {row[1] for row in cur.fetchall()}
+    has_intel = "title_zh" in cols and "summary_url" in cols
+    links = list(type_map.keys())
+    ph = ",".join("?" * len(links))
+    if has_intel:
+        sql = f"""SELECT link, title, summary, category, incident_priority, author, published_str,
+                        title_zh, summary_zh, summary_url
+                 FROM articles WHERE link IN ({ph})"""
+    else:
+        sql = f"""SELECT link, title, summary, category, incident_priority, author, published_str
+                 FROM articles WHERE link IN ({ph})"""
+    rows = conn.execute(sql, links).fetchall()
+    out: List[Dict[str, Any]] = []
+    for row in rows:
+        if has_intel:
+            link, title, summary, category, pri, author, published_str, title_zh, summary_zh, summary_url = row
+        else:
+            link, title, summary, category, pri, author, published_str = row
+            title_zh = summary_zh = summary_url = ""
+        display = (title_zh or "").strip() or (title or "")
+        out.append(
+            {
+                "link": link or "",
+                "title": display,
+                "title_orig": title or "",
+                "summary": summary or "",
+                "summary_zh": (summary_zh or "").strip(),
+                "category": category or "其他资讯",
+                "incident_priority": pri or "",
+                "author": author or "",
+                "published_str": published_str or "",
+                "summary_url": (summary_url or "").strip(),
+                "push_type": type_map.get(link or "", "scheduled"),
+            }
+        )
+    return out, push_counts
+
+
+def generate_weekly_brief(
+    end_day: Optional[str] = None,
+    *,
+    days: int = 7,
+    conn: Optional[sqlite3.Connection] = None,
+    notify_wechat: bool = False,
+) -> Dict[str, Any]:
+    """
+    近 N 日周报 PDF：强化金融·类金融态势话术。
+    默认不自动推企微（避免打扰）；需要时 notify_wechat=True 或 CLI 去掉 --no-notify。
+    """
+    from oss_utils import brief_prefix, oss_enabled, upload_json, upload_pdf
+
+    end_day = end_day or _now_beijing_date()
+    days = max(1, min(int(days or 7), 14))
+    day_list = _iter_beijing_days(end_day, days)
+    start_day = day_list[-1]
+    label = f"{start_day}～{end_day}"
+    own_conn = conn is None
+    if own_conn:
+        path = _db_path()
+        if not path.is_file():
+            print(f"[周报] 无数据库: {path}", flush=True)
+            return {}
+        conn = sqlite3.connect(str(path))
+
+    try:
+        articles, push_counts = _articles_for_day_range(conn, end_day, days=days)
+        if not articles:
+            print(f"[周报] {label} 无文章，跳过", flush=True)
+            return {"day": label, "count": 0}
+
+        articles = _enrich_articles_for_brief(articles, brief_day=end_day)
+        from story_dedup import attach_followups_to_parents, merge_articles_for_display
+
+        parent_pool = _parent_pool_for_followups(conn, end_day, days=max(days, 7))
+        parent_pool = parent_pool + [
+            {
+                "link": a.get("link") or "",
+                "title": a.get("title") or "",
+                "summary": a.get("summary") or "",
+                "category": a.get("category") or "",
+            }
+            for a in articles
+        ]
+        followup_groups = attach_followups_to_parents(articles, parent_pool)
+        for g in followup_groups:
+            for u in g.get("updates") or []:
+                lk = u.get("link") or ""
+                for a in articles:
+                    if lk and (a.get("link") or "") == lk:
+                        a["is_followup"] = True
+                        a["_followup_of_title"] = g.get("parent_title")
+                        a["_followup_of_link"] = g.get("parent_link")
+        list_articles = merge_articles_for_display(articles)
+        brief = _llm_period_brief(label, articles, period_hint=f"近{days}日周报")
+        if followup_groups and not brief.get("followups"):
+            brief["followups"] = [
+                {
+                    "parent": (g.get("parent_title") or "")[:80],
+                    "update": ((g.get("updates") or [{}])[0].get("title") or "")[:120],
+                }
+                for g in followup_groups[:5]
+            ]
+
+        pdf_bytes = build_pdf_bytes(
+            label,
+            brief,
+            articles,
+            push_counts=push_counts,
+            followup_groups=followup_groups,
+            list_articles=list_articles,
+            doc_kind="周报",
+        )
+        result: Dict[str, Any] = {
+            "day": label,
+            "count": len(articles),
+            "brief": brief,
+        }
+        slug = f"weekly-{start_day}_{end_day}"
+        if oss_enabled():
+            prefix = brief_prefix()
+            pdf_url = upload_pdf(pdf_bytes, f"{prefix}{slug}.pdf")
+            json_url = upload_json(
+                {
+                    "kind": "weekly",
+                    "start": start_day,
+                    "end": end_day,
+                    "count": len(articles),
+                    "brief": brief,
+                    "push_counts": push_counts,
+                },
+                f"{prefix}{slug}.json",
+            )
+            result["pdf_url"] = pdf_url
+            result["json_url"] = json_url
+            print(f"[周报] 已上传 PDF: {pdf_url}", flush=True)
+        else:
+            out = _ROOT / "briefs"
+            out.mkdir(exist_ok=True)
+            local = out / f"{slug}.pdf"
+            local.write_bytes(pdf_bytes)
+            result["pdf_url"] = str(local)
+            print(f"[周报] 已写本地 {local}", flush=True)
+
+        if notify_wechat:
+            _notify_wechat_pdf(f"周报-{label}", pdf_bytes)
+        return result
+    finally:
+        if own_conn and conn is not None:
+            conn.close()
+
+
 def maybe_run_end_of_day_brief(slot, conn: sqlite3.Connection, mode: str = None) -> None:
     """
     北京 18:00 整点跑完后出 PDF（不依赖必须是 poll，避免 FC 误触发 timed 时整天无 PDF）。
@@ -1400,5 +1654,23 @@ if __name__ == "__main__":
         if i + 1 < len(sys.argv):
             day = sys.argv[i + 1]
     notify = "--no-notify" not in sys.argv
-    r = generate_daily_brief(day, notify_wechat=notify)
+    if "--weekly" in sys.argv:
+        days = 7
+        if "--days" in sys.argv:
+            j = sys.argv.index("--days")
+            if j + 1 < len(sys.argv):
+                try:
+                    days = int(sys.argv[j + 1])
+                except ValueError:
+                    days = 7
+        # 周报默认不推企微；显式 --notify 才推
+        r = generate_weekly_brief(
+            day, days=days, notify_wechat=("--notify" in sys.argv)
+        )
+    else:
+        r = generate_daily_brief(day, notify_wechat=notify)
     print(json.dumps({k: v for k, v in r.items() if k != "brief"}, ensure_ascii=False, indent=2))
+    if r.get("brief"):
+        b = r["brief"]
+        print("\n--- finance_outlook ---\n", (b.get("finance_outlook") or "")[:500], flush=True)
+        print("\n--- overview ---\n", (b.get("overview") or "")[:400], flush=True)
