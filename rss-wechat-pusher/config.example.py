@@ -43,12 +43,18 @@ WECHAT_REGULATORY_MENTION_USERIDS = _parse_str_list_env(
 WEWE_RSS_URL = os.getenv("WEWE_RSS_URL") or "https://eason727.zeabur.app/feeds/all.atom"
 
 # RSS 源配置：每项为 (feed_url, source_type)
-# source_type: "wewe_rss" = 微信公众号（WeWe RSS），"rss" = 普通 RSS
+# source_type: "wewe_rss" = 微信公众号（WeWe/SupSub），"rss" = 普通 RSS
 # 环境变量 FEEDS_JSON 可覆盖，格式：[["url1","wewe_rss"],["url2","rss"]]
 # 本地生成源（main.py 发现文件即自动追加）：
 # - generate_yijinglab_feed.py → generated_feeds/yijinglab.xml（蚁景日报拆条）
 # - generate_skylance_feed.py → generated_feeds/skylance.xml（Skylance 中文简报）
 # Skylance：SKYLANCE_FEED_DISABLE / FORCE / LOOKBACK_DAYS / HTTP_PROXY / MAX_ITEMS
+#
+# 补源策略（2026-12）：
+# 1) 突发快讯：BleepingComputer / The Hacker News / SecurityWeek
+# 2) 金融·泄露赛道：DataBreaches（银行/支付实害常见）；监管/马会仍靠公众号+简报
+# 3) THN/FreeBuf 噪声大 → 多归「网安新闻」走 soft digest_only；重大/重点赛道仍可抬升
+# FreeBuf 在 Actions 易 405：设 FREEBUF_RSS_MIRROR，或只在 SupSub 里订、不单独写 URL
 _feeds_json = os.getenv("FEEDS_JSON")
 FEEDS = (
     [(u, t) for u, t in json.loads(_feeds_json)] if _feeds_json
@@ -59,6 +65,14 @@ FEEDS = (
         ("https://api.anquanke.com/data/v1/rss", "rss"),
         ("https://www.4hou.com/feed", "rss"),
         ("http://securityaffairs.co/wordpress/feed", "rss"),
+        # —— 高时效英文（跨国实害 / 停服）——
+        ("https://www.bleepingcomputer.com/feed/", "rss"),
+        ("https://feeds.feedburner.com/TheHackersNews", "rss"),
+        ("https://www.securityweek.com/feed/", "rss"),
+        # —— 泄露/勒索专线（贴金融实害）——
+        ("https://www.databreaches.net/feed/", "rss"),
+        # 可选：国内综合（噪声大；Actions 请优先镜像）
+        # ("https://www.freebuf.com/feed/", "rss"),
     ]
 )
 

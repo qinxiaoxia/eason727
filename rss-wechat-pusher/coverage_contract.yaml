@@ -10,13 +10,34 @@ gold_standard:
   lookback_days: 7
   notes: "用于测覆盖，不替代生产 RSS；库无优先补源，库有未推交漏斗反馈"
 
+# 生产 RSS 补强（相对原 HelpNet/安全客/嘶吼/SecurityAffairs）
+production_feeds_extra:
+  - id: bleepingcomputer
+    role: 高时效实害/停服/勒索
+    feed: https://www.bleepingcomputer.com/feed/
+  - id: thehackernews
+    role: 高时效综合（噪声大，靠 soft digest）
+    feed: https://feeds.feedburner.com/TheHackersNews
+  - id: securityweek
+    role: 企业网安/事件
+    feed: https://www.securityweek.com/feed/
+  - id: databreaches
+    role: 泄露专线，贴金融/支付实害
+    feed: https://www.databreaches.net/feed/
+
+noise_policy: >
+  The Hacker News / FreeBuf 等量大源：多数归「网安新闻资讯」→ 默认仅日报；
+  监管预警、重大安全事件、漏洞（白名单）、重点赛道仍可进企微。
+  误推标 false_push；漏推标 miss_push。
+
 tracks:
   - id: hk_cn_finance
     name: 港/内地 · 金融（银行、保险、证券、支付等）
     priority: P0
     must_have_security: true
     accept_sources:
-      - 官网安全通告 / 监管通报
+      - 官网安全通告 / 监管通报（优先公众号/SupSub）
+      - DataBreaches / Bleeping / Skylance 中含银行保险支付
       - 主流财经+安全报道
       - Skylance / 蚁景等简报拆条
     empty_window: 标红
@@ -26,8 +47,8 @@ tracks:
     priority: P0
     must_have_security: true
     accept_sources:
-      - 官网与本地媒体
-      - 简报聚合
+      - 官网与本地媒体（SupSub 订相关号）
+      - 简报聚合（Skylance）
     empty_window: 标红
 
   - id: mega_incident
@@ -35,7 +56,7 @@ tracks:
     priority: P1
     must_have_security: true
     accept_sources:
-      - 现有网安 RSS
+      - BleepingComputer / SecurityWeek / THN / SecurityAffairs
       - Skylance / 蚁景
     empty_window: 关注
 

@@ -30,7 +30,7 @@ _STRIP_SOURCES = re.compile(
     r"(?i)("
     r"freebuf|安全客|嘶吼|secrss|爱加密|安恒|奇安信|腾讯安全|阿里云|"
     r"cybersecurity\s*news|helpnetsecurity|hacker\s*news|thehackernews|"
-    r"bleepingcomputer|securityweek|darkreading|zdnet|theregister|"
+    r"bleepingcomputer|securityweek|databreaches|darkreading|zdnet|theregister|"
     r"securityaffairs|anquanke|4hou|solidot|skylance|yijinglab|蚁景"
     r")"
 )
