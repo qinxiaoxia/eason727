@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Fortinet管理平台零日漏洞遭在野利用</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Fortinet管理平台零日漏洞遭在野利用</h1>
+<p class="meta">时间：2026-12-11 09:45<br/>来源：www.yijinglab.com<br/>原文：<a href="https://www.fortiguard.com/psirt/FG-IR-26-290">https://www.fortiguard.com/psirt/FG-IR-26-290</a></p>
+<h2>中文摘要</h2>
+<p>Fortinet于2026年12月9日发布紧急通告，披露其FortiManager和FortiAnalyzer平台存在一个编号为CVE-2026-147577的严重级别（CVSSv3评分为9.6）的认证绕过漏洞（CWE-287）。该漏洞允许未经身份验证的攻击者通过特制的HTTP或HTTPS请求执行未经授权的代码或命令。目前，该漏洞已被证实正在野使用，攻击者已利用此漏洞在目标系统中添加了名为/tmp/a_auth_keys.bak的恶意文件。受影响版本包括FortiAnalyzer 8.0、7.6及FortiManager 8.0、7.6等特定版本。</p>
+<h2>要点</h2>
+<ul>
+<li>漏洞类型：认证绕过 (Authentication bypass) [CWE-287]，攻击向量为未认证 (Unauthenticated)，严重性为“严重” (Critical)。</li>
+<li>影响产品：FortiManager 和 FortiAnalyzer 的多个版本，具体受影响版本包括 8.0 系列和 7.6 系列的部分版本，而 7.4 及更早版本则不受影响。</li>
+<li>已知被利用：该漏洞已被证实存在野外利用，攻击者通过访问特定IP地址进行攻击，并在服务器上留下了 /tmp/a_auth_keys.bak 文件作为证据。</li>
+<li>官方建议解决方案：立即升级到修复后的版本，例如 FortiAnalyzer/Manager 8.0 升级至 8.0.3 或更高，7.6 升级至 7.6.9 或更高。</li>
+<li>临时缓解措施：可配置本地入站策略白名单以限制管理员连接的IP范围，或禁用HTTP/HTTPS管理接口；但若任何管理员账户未受限制，则可能无法有效防护。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

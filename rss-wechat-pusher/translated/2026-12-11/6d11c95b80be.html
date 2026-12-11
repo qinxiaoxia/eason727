@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>【跟进】Apache修14漏洞，含潜伏10年HTTP/2堆破坏RCE</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>【跟进】Apache修14漏洞，含潜伏10年HTTP/2堆破坏RCE</h1>
+<p class="meta">时间：2026-12-11 09:45<br/>来源：www.yijinglab.com<br/>原文：<a href="https://httpd.apache.org/security/vulnerabilities_24.html">https://httpd.apache.org/security/vulnerabilities_24.html</a></p>
+<h2>中文摘要</h2>
+<p>Apache HTTP Server 2.4.72版本发布，修复了14个安全漏洞，包括一个影响长达十年的高危远程代码执行（RCE）漏洞。这些漏洞主要存在于mod_http2和mod_ssl模块中，攻击者可能利用它们导致服务崩溃、认证绕过或任意代码执行。该版本解决了从2.4.0到2.4.71等多个版本中存在的问题。</p>
+<h2>要点</h2>
+<ul>
+<li>CVE-2026-137827为关键级别漏洞，因mod_http2缺少同步机制，攻击者可通过并发HTTP/2请求引发堆破坏并可能导致远程代码执行。</li>
+<li>共发现14个漏洞，其中1个为关键级，4个重要级，4个中等，5个低风险，均被包含在2.4.72版本更新中。</li>
+<li>受影响版本涵盖2.4.0至2.4.71，建议所有用户尽快升级至最新稳定版以消除安全隐患。</li>
+<li>部分漏洞源于使用后释放（Use-After-Free, UAF）和竞争条件（Race Condition），例如mod_ssl和mod_authn_socache中的多个UAF问题。</li>
+<li>涉及组件主要包括mod_http2（HTTP/2协议支持）、mod_ssl（SSL/TLS功能）及event MPM模型等相关模块。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
