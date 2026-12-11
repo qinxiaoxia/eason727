@@ -219,13 +219,13 @@ def _recent_wechat_titles_for_dedup(conn, days: int = 14, limit: int = 800):
     """
     仅「已发企微」标题作跨源去重 prior（realtime/scheduled）。
     不用 digest_only/未推/误杀的 dedup_skip，避免「仅入库未推」把可推重大事件打死。
-    返回 ([(title, link), ...], {link: summary})
+    返回 ([(title, link), ...], {link: summary}, {link: published_str})
     """
     days = max(1, min(int(days or 14), 60))
     limit = max(100, min(int(limit or 800), 2000))
     try:
         cur = conn.execute(
-            f"""SELECT a.title, a.link, IFNULL(a.summary, '')
+            f"""SELECT a.title, a.link, IFNULL(a.summary, ''), IFNULL(a.published_str, '')
                 FROM articles a
                 INNER JOIN pushed p ON a.link = p.link
                 WHERE a.title IS NOT NULL AND a.title != ''
@@ -240,11 +240,12 @@ def _recent_wechat_titles_for_dedup(conn, days: int = 14, limit: int = 800):
         rows = cur.fetchall()
         titles = [(r[0], r[1]) for r in rows]
         summaries = {r[1]: (r[2] or "")[:400] for r in rows if r[1]}
-        return titles, summaries
+        published = {r[1]: (r[3] or "")[:19] for r in rows if r[1] and r[3]}
+        return titles, summaries, published
     except Exception:
         try:
             cur = conn.execute(
-                """SELECT a.title, a.link, IFNULL(a.summary, '')
+                """SELECT a.title, a.link, IFNULL(a.summary, ''), IFNULL(a.published_str, '')
                    FROM articles a
                    INNER JOIN pushed p ON a.link = p.link
                    WHERE p.push_type IN ('realtime', 'scheduled')
@@ -252,11 +253,13 @@ def _recent_wechat_titles_for_dedup(conn, days: int = 14, limit: int = 800):
                    ORDER BY p.pushed_at DESC LIMIT 800"""
             )
             rows = cur.fetchall()
-            return [(r[0], r[1]) for r in rows], {
-                r[1]: (r[2] or "")[:400] for r in rows if r[1]
-            }
+            return (
+                [(r[0], r[1]) for r in rows],
+                {r[1]: (r[2] or "")[:400] for r in rows if r[1]},
+                {r[1]: (r[3] or "")[:19] for r in rows if r[1] and len(r) > 3 and r[3]},
+            )
         except Exception:
-            return [], {}
+            return [], {}, {}
 
 
 def _repair_false_dedup_skips(conn) -> int:
@@ -291,16 +294,20 @@ def _repair_false_dedup_skips(conn) -> int:
 def _dedupe_cross_source(conn, items):
     """
     跨网站同一事件只推一条：与近两周「已发企微」标题 + 本批次互比。
+    批次按发稿时间升序；LLM 判同事件则去重，保留最先发稿；
     纯转载 → pushed(dedup_skip)；实质跟进稿保留并带 _followup_of_*。
     """
     if not items:
         return []
     from story_dedup import dedupe_items_keep_first
 
-    prior, prior_sums = _recent_wechat_titles_for_dedup(conn, days=14)
+    prior, prior_sums, prior_pubs = _recent_wechat_titles_for_dedup(conn, days=14)
 
     kept, dropped = dedupe_items_keep_first(
-        items, prior_titles=prior, prior_summaries=prior_sums
+        items,
+        prior_titles=prior,
+        prior_summaries=prior_sums,
+        prior_published=prior_pubs,
     )
     if dropped:
         now = datetime.now().isoformat()

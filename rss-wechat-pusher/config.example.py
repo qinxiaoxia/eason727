@@ -169,7 +169,9 @@ SOFT_CATEGORY_FILTER = os.getenv("SOFT_CATEGORY_FILTER", "1").strip().lower() no
     "off",
 )
 
-# 跨源同事件去重：STORY_DEDUP_LLM=0 关闭关系 LLM；STORY_DEDUP_SIM_RATIO 默认 0.68
+# 跨源同事件去重：STORY_DEDUP_LLM=0 关闭关系 LLM（默认开）；
+# STORY_DEDUP_SIM_RATIO 默认 0.68；STORY_DEDUP_RULE_SAME_SIM 默认 0.95（仅几乎同标题才规则直接去重，其余交 LLM）
+# 批次按发稿时间升序处理，同事件保留最先发稿
 # 跟进须 LLM 确认「同一原事件 + 实质进展」（扩大/扭转/因事件的防御响应），禁止同类新闻冒充跟进
 
 # 公众号噪声：规则未命中时用分类模型复核是否属网安/AI 情报（见 classifier.exclusion_reason）
