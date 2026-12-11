@@ -43,7 +43,25 @@ pip3 install -r requirements.txt
 python3 main.py
 ```
 
+## 运维：覆盖缺口 + 业务反馈
+
+| 工具 | 说明 |
+|------|------|
+| `coverage_contract.yaml` | 覆盖合同（赛道口径） |
+| `ops_gap_report.py` | Skylance **近 7 天** ↔ 库缺口报告 → `reports/gap-*.md` |
+| `ops_funnel_report.py` | 周漏斗体检（入库/推送/噪声/反馈）→ `reports/funnel-*.md` |
+| `ops_feedback.py` | CLI 写入 `feedback` 表（`good` / `false_push` / `miss_push` / `wrong_cat`） |
+| `ops_web.py` | 本地网页录入反馈：`python3 ops_web.py` → http://127.0.0.1:8765/ |
+
+```bash
+python3 ops_gap_report.py --days 7
+python3 ops_funnel_report.py --days 7
+python3 ops_feedback.py add --link 'https://...' --label miss_push --note '重点赛道被 soft'
+python3 ops_web.py
+```
+
 ## 待办（Phase 2/3）
 
-- [ ] 接入大模型做分类（漏洞信息、重大安全事件、网安新闻/赛事、其他）
-- [ ] 重点防范类文章：抓取正文提取 IOC（域名、IP）
+- [x] 接入大模型做分类 / 去重 / 跟进（见上文）
+- [x] 监管预警 IOC 提取（LLM + 正则兜底）
+- [ ] 按缺口报告持续补高价值源；反馈驱动调漏斗

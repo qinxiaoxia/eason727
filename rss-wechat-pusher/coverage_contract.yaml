@@ -1,0 +1,50 @@
+# 情报覆盖合同（业务口径）
+# 用途：缺口报告标红、补源优先级、watchlist 对齐
+# 对照金标准：Skylance 中文简报近 N 天（默认 7）
+
+version: 1
+updated: "2026-12-11"
+
+gold_standard:
+  name: Skylance 中文安全简报
+  lookback_days: 7
+  notes: "用于测覆盖，不替代生产 RSS；库无优先补源，库有未推交漏斗反馈"
+
+tracks:
+  - id: hk_cn_finance
+    name: 港/内地 · 金融（银行、保险、证券、支付等）
+    priority: P0
+    must_have_security: true
+    accept_sources:
+      - 官网安全通告 / 监管通报
+      - 主流财经+安全报道
+      - Skylance / 蚁景等简报拆条
+    empty_window: 标红
+
+  - id: hkjc_gaming
+    name: 香港马会 / 赛马会 + 博彩 / 福彩 / 体彩
+    priority: P0
+    must_have_security: true
+    accept_sources:
+      - 官网与本地媒体
+      - 简报聚合
+    empty_window: 标红
+
+  - id: mega_incident
+    name: 超大影响 / 跨国安全事件
+    priority: P1
+    must_have_security: true
+    accept_sources:
+      - 现有网安 RSS
+      - Skylance / 蚁景
+    empty_window: 关注
+
+feedback_labels:
+  - id: good
+    meaning: 该推且推了，或该沉且沉了
+  - id: false_push
+    meaning: 不该推却推了 → 收紧分类/软推/watchlist
+  - id: miss_push
+    meaning: 该推却只进 PDF / 被去重噪声杀掉 → 修漏斗
+  - id: wrong_cat
+    meaning: 类错了但推沉大致对 → 改分类

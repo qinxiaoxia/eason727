@@ -129,9 +129,26 @@ def init_db(conn):
             published_str TEXT,
             excluded_at TEXT
         );
+        CREATE TABLE IF NOT EXISTS feedback (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            link TEXT NOT NULL,
+            label TEXT NOT NULL,
+            note TEXT,
+            who TEXT,
+            created_at TEXT NOT NULL,
+            title_snap TEXT,
+            category_snap TEXT,
+            push_type_snap TEXT
+        );
     """)
     conn.commit()
     _migrate_articles_schema(conn)
+    try:
+        from ops_common import ensure_feedback_table
+
+        ensure_feedback_table(conn)
+    except Exception:
+        pass
 
 
 def _migrate_articles_schema(conn):
