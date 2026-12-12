@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>微软紧急发布补丁，修复新被利用的IIS漏洞（CVE-2026-105519）</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>微软紧急发布补丁，修复新被利用的IIS漏洞（CVE-2026-105519）</h1>
+<p class="meta">时间：2026-12-11 18:30<br/>来源：未知网站<br/>原文：<a href="https://www.helpnetsecurity.com/2026/12/11/microsoft-iis-cve-2026-105519-exploitation/">https://www.helpnetsecurity.com/2026/12/11/microsoft-iis-cve-2026-105519-exploitation/</a></p>
+<h2>中文摘要</h2>
+<p>微软紧急发布补丁修复了被积极利用的IIS漏洞CVE-2026-105519，该漏洞CVSS评分为8.1，是一个路径等效性问题，允许未认证攻击者绕过应用访问限制。攻击仅针对使用ASP.NET Forms认证和基于配置的访问限制的应用程序。Censys估计约有72,000个主机可能暴露此风险。微软警告称存在活跃利用，并强烈建议客户尽快安装更新并重启服务器。此次紧急补丁是在两天前修补NemesIIS漏洞（CVE-2026-142748）之后发布的，两者均影响IIS和.NET Framework。安全专家指出，由于机器密钥可能已泄露，组织在打补丁后还需轮换这些密钥以防止持续入侵。</p>
+<h2>要点</h2>
+<ul>
+<li>微软紧急发布补丁修复IIS漏洞 CVE-2026-105519 (CVSS 8.1)，该漏洞允许未认证攻击者绕过应用访问限制。</li>
+<li>攻击仅针对使用 ASP.NET Forms 认证和基于配置的访问限制的应用程序，目前尚无确认的普遍性影响数据。</li>
+<li>此次补丁是在两天前修补 NemesIIS 漏洞（CVE-2026-142748）后的又一紧急修复，二者均影响 IIS 和 .NET Framework。</li>
+<li>安全专家建议在安装补丁后立即轮换 ASP.NET 机器密钥，以防攻击者利用泄露的密钥维持访问权限。</li>
+<li>CISA 已将该漏洞加入其已知被利用漏洞清单，并要求美国联邦民用机构于12月13日前完成修复。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
