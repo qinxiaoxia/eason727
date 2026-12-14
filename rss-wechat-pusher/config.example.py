@@ -69,10 +69,17 @@ FEEDS = (
         ("https://www.bleepingcomputer.com/feed/", "rss"),
         ("https://feeds.feedburner.com/TheHackersNews", "rss"),
         ("https://www.securityweek.com/feed/", "rss"),
+        ("https://www.darkreading.com/rss.xml", "rss"),
+        ("https://isc.sans.edu/rssfeed.xml", "rss"),
+        ("https://krebsonsecurity.com/feed/", "rss"),
+        ("https://therecord.media/feed", "rss"),
         # —— 泄露/勒索专线（贴金融实害）——
         ("https://www.databreaches.net/feed/", "rss"),
-        # 可选：国内综合（噪声大；Actions 请优先镜像）
-        # ("https://www.freebuf.com/feed/", "rss"),
+        # —— 国内综合 ——
+        ("https://www.secrss.com/rss", "rss"),
+        # FreeBuf：Actions 易 405，可设 FREEBUF_RSS_MIRROR 或改走 SupSub
+        ("https://www.freebuf.com/feed/", "rss"),
+        # 微步在线 / CNCERT：无公开标准 RSS → 请在 SupSub 订对应公众号或看官网栏目
     ]
 )
 

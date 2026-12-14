@@ -8,7 +8,7 @@
 
 | 功能 | 说明 |
 |------|------|
-| **多源** | 公众号（SupSub）+ 国内网安 RSS + **Bleeping/THN/SecurityWeek/DataBreaches**；蚁景/Skylance 本地补源 |
+| **多源** | 公众号（SupSub）+ 国内（安全客/嘶吼/安全内参/FreeBuf 等）+ 英文（Bleeping/THN/SecurityWeek/Dark Reading/SANS/Krebs/The Record/DataBreaches 等）；蚁景/Skylance 补源 |
 | **分类** | 6 类：监管机构预警、漏洞信息、重大安全事件、网安新闻资讯、网安赛事资讯、其他资讯 |
 | **规则分类** | 监管机构预警：公众号+标题规则（Phase 1 已实现） |
 | **大模型分类** | 其余类别（Phase 2 待接入） |

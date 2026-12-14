@@ -1331,6 +1331,10 @@ _EN_SUMMARY_HOST_HINTS = (
     "skylancesecurity.com",  # 国内打不开，强制中文摘要
     "databreaches.net",
     "securityweek.com",
+    "isc.sans.edu",
+    "sans.edu",
+    "krebsonsecurity.com",
+    "therecord.media",
 )
 
 
