@@ -206,6 +206,7 @@ _CAT_COLORS = {
 
 
 # 明显中文媒体域名：这些一般不需要「中文摘要」外链
+# 注意：skylancesecurity.com 国内常打不开，不要放这里（需走中文摘要页）
 _CN_HOST_HINTS = (
     "weixin.qq.com",
     "mp.weixin",
@@ -218,7 +219,6 @@ _CN_HOST_HINTS = (
     "miit.gov.cn",
     "cert.org.cn",
     "yijinglab",
-    "skylancesecurity.com",
     "aqniu.com",
     "ithome.com",
     "zhihu.com",
@@ -923,11 +923,12 @@ def build_pdf_bytes(
         )
 
     def _title_href(a: Dict[str, Any]) -> str:
-        """中文 → 原帖；外文 → 中文摘要（无摘要则退回原帖）。"""
+        """中文 → 原帖；外文/Skylance → 中文摘要（无摘要则退回原帖）。"""
         link = (a.get("link") or "").strip()
         summary_url = (a.get("summary_url") or "").strip()
         title = (a.get("title_orig") or a.get("title") or "").strip()
-        is_foreign = bool(a.get("is_english"))
+        is_skylance = "skylancesecurity.com" in (link or "").lower()
+        is_foreign = bool(a.get("is_english")) or is_skylance
         if not is_foreign:
             try:
                 from main import _should_translate_title

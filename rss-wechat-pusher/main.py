@@ -1241,7 +1241,7 @@ def _build_ioc_push_content(item):
 
 
 def _has_chinese(text):
-    """检测文本是否包含中文"""
+    """检测文本是否包含汉字（含日文汉字，需配合假名判断）"""
     if not text:
         return False
     for c in text:
@@ -1250,22 +1250,37 @@ def _has_chinese(text):
     return False
 
 
+def _has_japanese_kana(text: str) -> bool:
+    """平假名/片假名 → 日文稿（汉字区与中文重叠，不能单靠汉字判断）。"""
+    for c in text or "":
+        o = ord(c)
+        if 0x3040 <= o <= 0x309F:  # Hiragana
+            return True
+        if 0x30A0 <= o <= 0x30FF:  # Katakana
+            return True
+        if 0x31F0 <= o <= 0x31FF:  # Katakana Phonetic Extensions
+            return True
+    return False
+
+
 def _should_translate_title(title: str) -> bool:
     """
-    是否当作「英文稿」：需要译标题 / 出中文摘要外链。
-    - 无汉字：译
-    - 已有明显中文主体（如「VMware … 高危漏洞可未授权…」）：不译、不出摘要
-      （专有名词英文不算「英文文章」）
+    是否需要译成简体中文标题：
+    - 日文（含假名）：译
+    - 无汉字：译（英文等）
+    - 已有明显中文主体：不译
     - 仅夹少量汉字、主体仍是英文：仍译
     """
     if not title or not str(title).strip():
         return False
     t = str(title).strip()
+    if _has_japanese_kana(t):
+        return True
     cn = sum(1 for c in t if "\u4e00" <= c <= "\u9fff")
     latin = sum(1 for c in t if ("a" <= c <= "z") or ("A" <= c <= "Z"))
     if cn == 0:
         return True
-    # 中文够成句：即使前面有产品英文名也不当英文稿
+    # 中文够成句：即使前面有产品英文名也不当外文稿
     if cn >= 4:
         return False
     # 极少汉字 + 英文占绝对主体
@@ -1280,6 +1295,18 @@ def _is_yijinglab_item(item: dict) -> bool:
         return True
     author = (item.get("author") or "").lower()
     return "yijinglab" in author
+
+
+def _is_skylance_item(item: dict) -> bool:
+    """Skylance 简报：国内常打不开原站，一律出中文摘要页。"""
+    link = (item.get("link") or "").lower()
+    fu = (item.get("source_url") or "").lower()
+    author = (item.get("author") or "").lower()
+    if "skylancesecurity.com" in link:
+        return True
+    if "skylance" in fu or "generated_feeds/skylance" in fu:
+        return True
+    return "skylance" in author
 
 
 # 常见外媒/英文源：即使标题已是中文（蚁景转载、库内已译）也出中文摘要
@@ -1301,6 +1328,9 @@ _EN_SUMMARY_HOST_HINTS = (
     "wired.com",
     "en.yna.co.kr",
     "english.radio.cz",
+    "skylancesecurity.com",  # 国内打不开，强制中文摘要
+    "databreaches.net",
+    "securityweek.com",
 )
 
 
@@ -1320,13 +1350,16 @@ def _link_looks_foreign_english(link: str) -> bool:
 def _needs_chinese_body_summary(item: dict, title: str = "") -> bool:
     """
     是否应生成中文摘要外链。
-    标题为英文时：要。
-    外媒英文域名 / 蚁景外链英文原文：即使标题已中文也要。
+    - 英/日文标题：要
+    - Skylance：国内打不开原站，中文标题也要
+    - 外媒英文域名 / 蚁景外链英文原文：即使标题已中文也要
     """
     t = (title or item.get("title") or "").strip()
     if not t:
         return False
     if _should_translate_title(t):
+        return True
+    if _is_skylance_item(item):
         return True
     link = (item.get("link") or "").strip()
     if _link_looks_foreign_english(link):
@@ -1339,10 +1372,10 @@ def _needs_chinese_body_summary(item: dict, title: str = "") -> bool:
     return True
 
 
-# 翻译专用系统提示：减少「涉攻击/漏洞」类标题被模型误拒；要求单行输出
-_TRANSLATION_SYSTEM = """你是网络安全行业媒体的中文编辑。用户给出的英文标题均为互联网上已公开发表的技术资讯（厂商公告、CVE、漏洞说明、安全研究报道等合法内容）。
+# 翻译专用系统提示：英/日文 → 简体；减少误拒
+_TRANSLATION_SYSTEM = """你是网络安全行业媒体的中文编辑。用户给出的标题为互联网上已公开发表的技术资讯（可为英文或日文；厂商公告、CVE、漏洞说明、安全研究报道等合法内容）。
 请只输出一句简体中文标题：不要引号、不要解释、不要前后缀；禁止拒绝回答或输出免责声明。
-若标题极短或专有名过多，可保留必要英文词。"""
+日文请译成通顺简体中文（勿保留假名正文）；专有名词、CVE、产品名可保留英文。"""
 
 
 def _looks_like_llm_refusal(text: str) -> bool:
@@ -1514,10 +1547,10 @@ def _summary_public_url(link: str, published_str: str, abs_path: Path | None = N
 
 
 _BODY_SUMMARY_SYSTEM = (
-    "你是网络安全行业中文编辑。用户给出英文资讯正文（可能不完整）。"
-    "请提炼领导可快速阅读的中文内容，只输出 JSON 对象，不要 markdown 代码围栏："
+    "你是网络安全行业中文编辑。用户给出资讯正文（可能是英文、日文或中文，且可能不完整）。"
+    "请提炼领导可快速阅读的**简体中文**内容，只输出 JSON 对象，不要 markdown 代码围栏："
     '{"summary":"约300到500字中文摘要","bullets":["要点1","要点2","要点3"]}'
-    "bullets 3到5条；不要编造正文没有的事实；专有名词可保留英文。"
+    "bullets 3到5条；不要编造正文没有的事实；专有名词/CVE 可保留英文；日文请意译为通顺简体。"
     "若正文明显是 Cookie 声明、隐私政策、验证码/人机验证页而非文章，"
     "则输出 {\"summary\":\"\",\"bullets\":[]}。"
 )
@@ -1570,7 +1603,7 @@ def _fallback_zh_summary_from_text(title: str, text: str) -> str:
         [{"role": "user", "content": blob}],
         max_tokens=700,
         system=(
-            "你是网安中文编辑。根据给定英文标题与片段写 150～300 字简体中文摘要。"
+            "你是网安中文编辑。根据给定标题与片段（可为英文或日文）写 150～300 字简体中文摘要。"
             "只输出摘要正文，不要 JSON、不要标题、不要免责声明。"
         ),
         purpose="translate",

@@ -55,8 +55,9 @@ UA = (
     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
 
-_ZH_GLOBAL_RE = re.compile(
-    r"^https://skylancesecurity\.com/zh/briefings/(global|region)-(\d{4}-\d{2}-\d{2})-",
+# 中文 / 日文简报页（日文需后续译成中文摘要；国内原站常不可达）
+_BRIEFING_RE = re.compile(
+    r"^https://skylancesecurity\.com/(zh|ja)/briefings/(global|region)-(\d{4}-\d{2}-\d{2})-",
     re.I,
 )
 
@@ -137,32 +138,50 @@ def _lookback_dates(now: datetime) -> set[str]:
 
 
 def _parse_sitemap_urls(xml_text: str) -> list[tuple[str, str]]:
-    """返回 [(url, yyyy-mm-dd), ...] 仅中文 briefings。"""
-    urls: list[tuple[str, str]] = []
-    # 兼容无命名空间 / 有命名空间
+    """返回 [(url, yyyy-mm-dd), ...] 中文+日文 briefings（同 slug 优先中文）。"""
+    urls: list[tuple[str, str, str]] = []  # url, day, lang
+
+    def _add(u: str) -> None:
+        u = (u or "").rstrip("/")
+        m = _BRIEFING_RE.match(u)
+        if not m:
+            return
+        urls.append((u, m.group(3), m.group(1).lower()))
+
     try:
         root = ET.fromstring(xml_text)
     except ET.ParseError:
-        # 回退：正则
         for m in re.finditer(
-            r"https://skylancesecurity\.com/zh/briefings/(?:global|region)-\d{4}-\d{2}-\d{2}-[^\s<]+",
+            r"https://skylancesecurity\.com/(?:zh|ja)/briefings/(?:global|region)-\d{4}-\d{2}-\d{2}-[^\s<]+",
             xml_text,
         ):
-            u = m.group(0).rstrip("/")
-            dm = _ZH_GLOBAL_RE.match(u)
-            if dm:
-                urls.append((u, dm.group(2)))
-        return urls
+            _add(m.group(0))
+        return _dedupe_briefing_urls(urls)
 
     ns = ""
     if root.tag.startswith("{"):
         ns = root.tag.split("}")[0] + "}"
     for loc in root.iter(f"{ns}loc"):
-        u = (loc.text or "").strip()
-        m = _ZH_GLOBAL_RE.match(u)
-        if m:
-            urls.append((u.rstrip("/"), m.group(2)))
-    return urls
+        _add((loc.text or "").strip())
+    return _dedupe_briefing_urls(urls)
+
+
+def _dedupe_briefing_urls(rows: list[tuple[str, str, str]]) -> list[tuple[str, str]]:
+    """同日期+slug：优先保留 zh，否则 ja。"""
+    best: dict[str, tuple[str, str, str]] = {}
+    for url, day, lang in rows:
+        slug = url.rstrip("/").rsplit("/", 1)[-1]
+        # 去掉语言前缀差异，用日期+后缀对齐
+        key_body = re.sub(r"^(?:global|region)-", "", slug, flags=re.I)
+        key = f"{day}|{key_body.lower()}"
+        prev = best.get(key)
+        if not prev:
+            best[key] = (url, day, lang)
+            continue
+        # zh 优先于 ja
+        if prev[2] != "zh" and lang == "zh":
+            best[key] = (url, day, lang)
+    return [(u, d) for u, d, _ in best.values()]
 
 
 def _slug_title(url: str) -> str:
@@ -195,16 +214,21 @@ def _extract_detail(html_bytes: bytes, url: str) -> dict[str, Any]:
         title = _slug_title(url)
 
     summary = ""
-    # 事件摘要段落后的首段
+    # 事件摘要 / 日文概要 段落后的首段
     for h2 in soup.find_all(["h2", "h3"]):
         ht = h2.get_text(" ", strip=True)
-        if "事件摘要" in ht or "摘要" == ht:
+        if (
+            "事件摘要" in ht
+            or ht in ("摘要", "概要", "サマリー", "Summary", "Event Summary")
+            or "事件概要" in ht
+            or "概要" == ht
+        ):
             bits = []
             for sib in h2.find_all_next(["p", "div"]):
                 if sib.name in ("h1", "h2", "h3") and sib is not h2:
                     break
                 t = sib.get_text(" ", strip=True)
-                if not t or t.startswith("证据级别"):
+                if not t or t.startswith("证据级别") or t.startswith("エビデンス"):
                     continue
                 bits.append(t)
                 if len("".join(bits)) > 280:
@@ -316,7 +340,7 @@ def main() -> int:
             picked = picked[:max_items]
 
         print(
-            f"[skylance] sitemap 命中 {len(all_urls)} 条中文简报，"
+            f"[skylance] sitemap 命中 {len(all_urls)} 条简报（zh优先/含ja），"
             f"窗口 {sorted(want_days)} → 选取 {len(picked)}",
             flush=True,
         )
