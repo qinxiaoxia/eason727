@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>多阶段网络钓鱼，诱饵存储于HTML &lt;div&gt; 中（12月14日，周一）</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>多阶段网络钓鱼，诱饵存储于HTML &lt;div&gt; 中（12月14日，周一）</h1>
+<p class="meta">时间：2026-12-14 14:30<br/>来源：isc.sans.edu网站<br/>原文：<a href="https://isc.sans.edu/diary/rss/33622">https://isc.sans.edu/diary/rss/33622</a></p>
+<h2>中文摘要</h2>
+<p>近期出现一种新型多阶段钓鱼攻击，其诱饵内容存储于HTML文件的隐藏区域。攻击者发送主题为“December Salaris Bonus”的邮件，并附带一个包含凭据窃取工具包的HTML附件。该页面通过在`&lt;div&gt;`标签中隐藏克隆的佛罗里达租房网站（wildwoodlandingfl[.]com），以绕过安全扫描器的检测。此隐藏网站本身无害，但真正的钓鱼步骤被隐藏在不可见的区域内。第一阶段利用混淆的JavaScript解码并加载第二阶段脚本，最终将受害者引导至仿冒的Microsoft登录页面。该攻击具备地理定位功能，并将窃取的用户名和密码发送到Telegram机器人进行集中管理。此外，攻击还包含了反分析措施，例如禁用浏览器开发者工具和常见快捷键。</p>
+<h2>要点</h2>
+<ul>
+<li>钓鱼邮件伪装成“December Salaris Bonus”，附件为HTML文件。</li>
+<li>使用隐藏的合法网站副本作为诱饵，避免被安全系统标记。</li>
+<li>采用两阶段结构：第一阶段加载混淆的JS脚本，第二阶段呈现伪造的登录界面。</li>
+<li>窃取的信息包括用户名、密码及IP地址，并通过Telegram机器人外泄。</li>
+<li>具备反分析特性，如禁用右键菜单、F12调试工具等</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
