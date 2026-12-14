@@ -183,7 +183,8 @@ VULN_PUSH_FILTER = os.getenv("VULN_PUSH_FILTER", "1").strip().lower() not in (
 
 # 新闻/赛事/AI 四类：默认仅进每日 PDF；国家重点、重大AI、全国/顶级赛、重点赛道才发企微
 # SOFT_CATEGORY_FILTER=0 关闭；SOFT_PUSH_EXTRA_KEYWORDS 逗号追加放行词
-# 重点赛道（港/内地金融、马会、博彩福彩+安全）：WATCHLIST_FILTER=0 关闭；WATCHLIST_EXTRA_KEYWORDS 追加
+# 重点赛道（全球银行/金融 + 全球博彩/马会 + 安全事件/举措）→ 命中必须企微：
+# WATCHLIST_FILTER=0 关闭；WATCHLIST_GLOBAL=0 退回仅港内地；WATCHLIST_EXTRA_KEYWORDS 追加
 SOFT_CATEGORY_FILTER = os.getenv("SOFT_CATEGORY_FILTER", "1").strip().lower() not in (
     "0",
     "false",

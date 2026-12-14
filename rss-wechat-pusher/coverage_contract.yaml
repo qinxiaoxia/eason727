@@ -31,25 +31,30 @@ noise_policy: >
   误推标 false_push；漏推标 miss_push。
 
 tracks:
-  - id: hk_cn_finance
-    name: 港/内地 · 金融（银行、保险、证券、支付等）
+  - id: global_finance
+    name: 全球银行 / 保险 / 证券 / 支付等金融·类金融 + 网安（事件与防护举措）
     priority: P0
+    must_push_wechat: true
     must_have_security: true
     accept_sources:
       - 官网安全通告 / 监管通报（优先公众号/SupSub）
-      - DataBreaches / Bleeping / Skylance 中含银行保险支付
+      - DataBreaches / Bleeping / Krebs / The Record / Skylance
       - 主流财经+安全报道
       - Skylance / 蚁景等简报拆条
     empty_window: 标红
+    notes: "命中 watchlist 必须进企微，禁止仅 digest_only"
 
-  - id: hkjc_gaming
-    name: 香港马会 / 赛马会 + 博彩 / 福彩 / 体彩
+  - id: global_gaming
+    name: 全球博彩 / 赌场 / 马会 / 彩票 + 网安（事件与防护举措）
     priority: P0
+    must_push_wechat: true
     must_have_security: true
     accept_sources:
-      - 官网与本地媒体（SupSub 订相关号）
+      - 官网与本地/国际媒体
       - 简报聚合（Skylance）
+      - Bleeping / The Record 等实害源
     empty_window: 标红
+    notes: "命中 watchlist 必须进企微，禁止仅 digest_only"
 
   - id: mega_incident
     name: 超大影响 / 跨国安全事件
