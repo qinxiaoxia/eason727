@@ -134,6 +134,65 @@ _GENERIC_ENTITY_TOKENS = frozenset(
         "government",
     }
 )
+# 技术通配词：不能当「同一漏洞/同一事件」锚点
+# （否则 Cisco ESA 因 root 挂到 NFS2ROOT；IIS 因「微软+零日」挂到 Exchange）
+_GENERIC_TECH_TOKENS = frozenset(
+    {
+        "root",
+        "admin",
+        "remote",
+        "code",
+        "execution",
+        "privilege",
+        "escalation",
+        "zero",
+        "zeroday",
+        "zero-day",
+        "0-day",
+        "0day",
+        "day",
+        "patch",
+        "patches",
+        "exploit",
+        "exploited",
+        "vulnerability",
+        "vulnerabilities",
+        "malware",
+        "ransomware",
+        "header",
+        "headers",
+        "email",
+        "server",
+        "gateway",
+        "linux",
+        "windows",
+        "microsoft",  # 厂商级不够；须 IIS/Exchange 等产品名
+        "cisco",
+        "apple",
+        "google",
+        "oracle",
+        "漏洞",
+        "零日",
+        "在野",
+        "提权",
+        "利用",
+        "远程",
+        "补丁",
+        "修复",
+        "攻击",
+        "入侵",
+        "泄露",
+        "劫持",
+        "会话",
+        "邮件",
+        "网关",
+        "安全",
+        "微软",
+        "思科",
+        "苹果",
+        "谷歌",
+    }
+)
 
 
 def _cn_char_ngrams(text: str, n: int = 2) -> set:
@@ -200,7 +259,26 @@ def story_fingerprint(title: str, summary: str = "") -> Dict[str, object]:
 
 
 def _specific_tokens(tokens: frozenset) -> frozenset:
-    return frozenset(t for t in tokens if t not in _GENERIC_ENTITY_TOKENS and t not in _STOP_TOKENS)
+    return frozenset(
+        t
+        for t in tokens
+        if t not in _GENERIC_ENTITY_TOKENS
+        and t not in _GENERIC_TECH_TOKENS
+        and t not in _STOP_TOKENS
+    )
+
+
+def _specific_cn_grams(grams: frozenset) -> frozenset:
+    """去掉厂商/技术通配字窗，避免「微软零日」把 IIS 挂到 Exchange。"""
+    out = set()
+    for g in grams or ():
+        if g in _STOP_TOKENS or g in _GENERIC_ENTITY_TOKENS or g in _GENERIC_TECH_TOKENS:
+            continue
+        # 含通配片段的 2/3 字窗也丢（微软、零日、漏洞…）
+        if any(t in g for t in ("微软", "思科", "零日", "漏洞", "提权", "利用", "补丁", "在野")):
+            continue
+        out.add(g)
+    return frozenset(out)
 
 
 def fingerprint_overlap(fa: Dict[str, object], fb: Dict[str, object]) -> float:
@@ -214,8 +292,9 @@ def fingerprint_overlap(fa: Dict[str, object], fb: Dict[str, object]) -> float:
     tok_b = _specific_tokens(fb.get("tokens") or frozenset())  # type: ignore
     typ_a: frozenset = fa.get("types") or frozenset()  # type: ignore
     typ_b: frozenset = fb.get("types") or frozenset()  # type: ignore
-    grams_a: frozenset = fa.get("cn_grams") or frozenset()  # type: ignore
-    grams_b: frozenset = fb.get("cn_grams") or frozenset()  # type: ignore
+    # 字窗也要过滤通配，否则「微软+零日」gram 会把不同产品绑在一起
+    grams_a = _specific_cn_grams(fa.get("cn_grams") or frozenset())  # type: ignore
+    grams_b = _specific_cn_grams(fb.get("cn_grams") or frozenset())  # type: ignore
 
     score = 0.0
     ent_hit = len(tok_a & tok_b) if tok_a and tok_b else 0
@@ -238,7 +317,8 @@ def fingerprint_overlap(fa: Dict[str, object], fb: Dict[str, object]) -> float:
     if typ_a and typ_b and (typ_a & typ_b) and score >= 0.5:
         score = min(1.0, score + 0.1)
 
-    # 必须有具体专名重叠，才能因「同类实害」抬到同事件
+    # 必须有具体产品/机构专名重叠，才能因「同类实害」抬到同事件
+    # （禁止仅 root / 零日 / 微软 这类通配抬分）
     if ent_hit >= 1 and typ_a and typ_b and (typ_a & typ_b):
         score = max(score, 0.78)
 
@@ -326,29 +406,42 @@ def classify_pair(
     na, nb = str(fa.get("norm") or ""), str(fb.get("norm") or "")
     spec_a = _specific_tokens(fa.get("tokens") or frozenset())  # type: ignore
     spec_b = _specific_tokens(fb.get("tokens") or frozenset())  # type: ignore
-    shared_anchor = bool(
-        (spec_a & spec_b)
-        or (fa.get("cn_grams") or frozenset()) & (fb.get("cn_grams") or frozenset())  # type: ignore
+    # 跟进/同事件锚点：必须有「具体产品或机构」专名重叠；通配字窗不算
+    strong_anchor = bool(spec_a & spec_b)
+    soft_grams = _specific_cn_grams(fa.get("cn_grams") or frozenset()) & _specific_cn_grams(  # type: ignore
+        fb.get("cn_grams") or frozenset()  # type: ignore
     )
+    shared_anchor = strong_anchor or bool(soft_grams)
 
     # 几乎同一标题 → 规则同事件（多源转载）
     if na and nb and (na == nb or sim >= _RULE_SAME_SIM):
         return "same_event"
 
     # 疑似同事件 / 跟进 → 一律交 LLM（不再用规则直接 same_event）
+    # 跟进额外要求 strong_anchor，避免「同厂商不同产品 / 仅共有 root」进 LLM 被误判
     if sim >= threshold or ov >= 0.72:
-        if follow_b:
+        if follow_b and strong_anchor:
             return "maybe_followup"
+        if follow_b and not strong_anchor:
+            return "distinct"
+        # 标题串相似但无具体产品/机构锚点（如 IIS vs Exchange 共有 zero-day exploited）
+        if not strong_anchor and ov < 0.55 and sim < _RULE_SAME_SIM:
+            return "gray" if sim >= _GRAY_LOW else "distinct"
         return "maybe_same"
 
-    if follow_b and shared_anchor and max(sim, ov) >= 0.22:
+    if follow_b and strong_anchor and max(sim, ov) >= 0.28:
         return "maybe_followup"
 
     if shared_anchor and max(sim, ov) >= 0.40:
         return "maybe_same"
 
     if _GRAY_LOW <= max(sim, ov) < threshold:
-        return "maybe_followup" if follow_b else "gray"
+        # 灰区跟进同样要强锚点
+        if follow_b and strong_anchor:
+            return "maybe_followup"
+        if follow_b:
+            return "distinct"
+        return "gray"
 
     return "distinct"
 
