@@ -58,6 +58,7 @@ git push -u origin main
 ```json
 [
   ["https://supsub.net/feed/你的订阅ID/subscriptions/all/rss", "wewe_rss"],
+  ["https://supsub.net/feed/你的订阅ID/focuses/655/rss", "wewe_rss"],
   ["https://www.helpnetsecurity.com/feed/", "rss"],
   ["http://hackernews.cc/feed", "rss"],
   ["https://api.anquanke.com/data/v1/rss", "rss"],
@@ -79,7 +80,7 @@ git push -u origin main
 
 复制时去掉换行，压缩成一行（把 SupSub URL 换成你的真实地址），例如：
 ```
-[["https://supsub.net/feed/YOUR_ID/subscriptions/all/rss","wewe_rss"],["https://www.helpnetsecurity.com/feed/","rss"],["http://hackernews.cc/feed","rss"],["https://api.anquanke.com/data/v1/rss","rss"],["https://www.4hou.com/feed","rss"],["http://securityaffairs.co/wordpress/feed","rss"],["https://www.bleepingcomputer.com/feed/","rss"],["https://feeds.feedburner.com/TheHackersNews","rss"],["https://www.securityweek.com/feed/","rss"],["https://www.darkreading.com/rss.xml","rss"],["https://isc.sans.edu/rssfeed.xml","rss"],["https://krebsonsecurity.com/feed/","rss"],["https://therecord.media/feed","rss"],["https://www.databreaches.net/feed/","rss"],["https://www.secrss.com/rss","rss"],["https://www.hkcert.org/rss","rss"],["https://www.freebuf.com/feed/","rss"]]
+[["https://supsub.net/feed/YOUR_ID/subscriptions/all/rss","wewe_rss"],["https://supsub.net/feed/YOUR_ID/focuses/655/rss","wewe_rss"],["https://www.helpnetsecurity.com/feed/","rss"],["http://hackernews.cc/feed","rss"],["https://api.anquanke.com/data/v1/rss","rss"],["https://www.4hou.com/feed","rss"],["http://securityaffairs.co/wordpress/feed","rss"],["https://www.bleepingcomputer.com/feed/","rss"],["https://feeds.feedburner.com/TheHackersNews","rss"],["https://www.securityweek.com/feed/","rss"],["https://www.darkreading.com/rss.xml","rss"],["https://isc.sans.edu/rssfeed.xml","rss"],["https://krebsonsecurity.com/feed/","rss"],["https://therecord.media/feed","rss"],["https://www.databreaches.net/feed/","rss"],["https://www.secrss.com/rss","rss"],["https://www.hkcert.org/rss","rss"],["https://www.freebuf.com/feed/","rss"]]
 ```
 
 > **重要**：仓库 Actions 以 Secret `FEEDS_JSON` 为准；只改代码里的默认 `FEEDS` 不会自动生效，请同步更新该 Secret。

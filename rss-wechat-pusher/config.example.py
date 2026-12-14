@@ -60,6 +60,8 @@ FEEDS = (
     [(u, t) for u, t in json.loads(_feeds_json)] if _feeds_json
     else [
         ("https://eason727.zeabur.app/feeds/all.atom", "wewe_rss"),
+        # SupSub「重大安全攻击事件」等 focus 合集（与全订阅可并存）
+        ("https://supsub.net/feed/118f04b5-0c4b-4a3c-a139-73f582358aa1/focuses/655/rss", "wewe_rss"),
         ("https://www.helpnetsecurity.com/feed/", "rss"),
         ("http://hackernews.cc/feed", "rss"),
         ("https://api.anquanke.com/data/v1/rss", "rss"),
