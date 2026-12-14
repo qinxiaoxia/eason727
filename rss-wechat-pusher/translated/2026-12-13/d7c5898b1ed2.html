@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>美国CISA将Vite漏洞纳入已知被利用漏洞目录</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>美国CISA将Vite漏洞纳入已知被利用漏洞目录</h1>
+<p class="meta">时间：2026-12-13 21:27<br/>来源：securityaffairs.co网站<br/>原文：<a href="https://securityaffairs.com/205403/security/u-s-cisa-adds-vite-flaw-to-its-known-exploited-vulnerabilities-catalog.html">https://securityaffairs.com/205403/security/u-s-cisa-adds-vite-flaw-to-its-known-exploited-vulnerabilities-catalog.html</a></p>
+<h2>中文摘要</h2>
+<p>美国网络安全和基础设施安全局（CISA）已将Vite框架中的一个严重漏洞CVE-2026-140097列入其Known Exploited Vulnerabilities（KEV）清单。该漏洞CVSS评分为9.1，属于远程代码执行漏洞，影响Vite开发服务器的安全性。攻击者可利用此漏洞在未认证情况下执行任意代码或读取敏感文件，主要威胁暴露在公网的开发环境。Palo Alto Networks Unit 42报告称已观察到该漏洞被用于真实世界的攻击，攻击链包括使用GHSA-p4f5-76q4-ffq7漏洞、部署伪装成电池管理程序的loader（cellbudget.exe），并通过隐写术隐藏shellcode，最终植入Havoc木马。后续阶段涉及DLL注入、权限提升工具及内核驱动安装，目前尚未确认攻击组织归属。CISA要求联邦机构在2026年12月14日前修复此漏洞，其他组织也被建议及时排查。</p>
+<h2>要点</h2>
+<ul>
+<li>CVE-2026-140097是Vite开发框架的一个CVSS评分为9.1的严重远程代码执行漏洞。</li>
+<li>该漏洞允许未认证攻击者通过构造请求访问受限文件并执行任意代码，主要影响暴露在公网的Vite开发服务器。</li>
+<li>Palo Alto Networks Unit 42报告了针对该漏洞的实际利用，攻击者部署了基于Rust的loader并植入Havoc木马。</li>
+<li>攻击链包含多阶段行为，如系统侦察、加密通信伪装、进程空洞化和权限提升工具使用。</li>
+<li>CISA要求联邦机构在2026年12月14日前修复该漏洞，同时建议其他组织也进行相应排查与修复。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
