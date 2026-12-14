@@ -1729,7 +1729,8 @@ def _ensure_chinese_body_summary(item: dict, display_title: str) -> str:
 
     from llm_utils import call_llm_with_fallback, get_llm_providers
 
-    if not get_llm_providers():
+    if not get_llm_providers() and not get_llm_providers("translate"):
+        print(f"[摘要] 无可用 LLM，跳过: {title[:40]}", flush=True)
         return ""
     user = f"标题：{title}\n\n正文：\n{body[:8000]}"
     parsed = None
@@ -1763,6 +1764,14 @@ def _ensure_chinese_body_summary(item: dict, display_title: str) -> str:
     src = _source_bracket_label(item.get("author") or "", st, feed_url)
     time_str = published_str
     cn_title = (display_title or title).replace("（译）", "").strip() or title
+    cn_title = re.sub(r"[（(]译[）)]\s*$", "", cn_title).strip() or title
+
+    zh_body = summary
+    if bullets:
+        zh_body = summary + "\n" + "\n".join(f"· {b}" for b in bullets)
+    # OSS 失败时仍可在企微内嵌一段中文，避免点进纯英文站
+    item["_inline_summary_zh"] = (zh_body or "")[:500]
+    item["summary_zh"] = (zh_body or "")[:4000]
 
     html = _render_summary_html(cn_title, time_str, src, link, summary, bullets)
     try:
@@ -1771,32 +1780,42 @@ def _ensure_chinese_body_summary(item: dict, display_title: str) -> str:
         print(f"[摘要] 已写入 {rel}", flush=True)
     except OSError as e:
         print(f"[摘要] 写入失败: {e}", flush=True)
+        # 本地都写不了仍保留内嵌摘要供企微使用
+        try:
+            from intel_store import persist_article_enrichment
+
+            persist_article_enrichment(
+                link,
+                title=title,
+                summary=item.get("summary") or "",
+                category=item.get("category") or "",
+                title_zh=cn_title,
+                summary_zh=zh_body[:4000],
+            )
+        except Exception as e2:
+            print(f"[摘要] 回写情报库失败: {e2}", flush=True)
         return ""
 
     from oss_utils import oss_enabled, oss_object_key, upload_html
 
+    url = ""
     if not oss_enabled():
-        print("[摘要] 未配置 OSS，跳过外链（请在 Secrets 配置 OSS_*）", flush=True)
-        return ""
-    day, slug = _summary_day_slug(link, published_str)
-    try:
-        oss_url = upload_html(oss_object_key(day, slug), html)
-        print(f"[摘要] 已上传 OSS: {oss_url}", flush=True)
-    except Exception as e:
-        print(f"[摘要] OSS 上传失败: {e}", flush=True)
-        return ""
+        print("[摘要] 未配置 OSS，企微将用内嵌中文摘要（请在 Secrets 配置 OSS_*）", flush=True)
+    else:
+        day, slug = _summary_day_slug(link, published_str)
+        try:
+            oss_url = upload_html(oss_object_key(day, slug), html)
+            print(f"[摘要] 已上传 OSS: {oss_url}", flush=True)
+            from preview_proxy import to_readable_url
 
-    from preview_proxy import to_readable_url
-
-    url = to_readable_url(oss_url)
+            url = to_readable_url(oss_url)
+        except Exception as e:
+            print(f"[摘要] OSS 上传失败，企微改用内嵌摘要: {e}", flush=True)
 
     # 回写情报库：中文标题/摘要/链接 + 标签/CVE/实体（外链优先可读快照）
     try:
         from intel_store import persist_article_enrichment
 
-        zh_body = summary
-        if bullets:
-            zh_body = summary + "\n" + "\n".join(f"· {b}" for b in bullets)
         persist_article_enrichment(
             link,
             title=title,
@@ -1804,7 +1823,7 @@ def _ensure_chinese_body_summary(item: dict, display_title: str) -> str:
             category=item.get("category") or "",
             title_zh=cn_title,
             summary_zh=zh_body[:4000],
-            summary_url=url,
+            summary_url=url or "",
         )
     except Exception as e:
         print(f"[摘要] 回写情报库失败: {e}", flush=True)
@@ -1891,15 +1910,23 @@ def _build_single_category_content(category, items):
         src = _source_bracket_label(item.get("author") or "", st, feed_url)
         title_safe = (title or "").replace("]", "］").replace("[", "［")
         this_summary_url = (item.get("summary_url") or "").strip()
-        # 跟进项强制尽量出中文摘要；普通英文稿按原规则
-        if TRANSLATE_ENABLED and full and (
-            is_fu or _needs_chinese_body_summary(item, full)
-        ):
+        need_zh_body = bool(
+            full and (is_fu or _needs_chinese_body_summary(item, full))
+        )
+        # 外媒/日文/Skylance：必须尽量出中文摘要（与标题翻译开关解耦）
+        if _body_summary_enabled() and need_zh_body:
             this_summary_url = _ensure_chinese_body_summary(item, title) or this_summary_url
             if this_summary_url:
                 item["summary_url"] = this_summary_url
+        inline_zh = (
+            item.get("_inline_summary_zh")
+            or item.get("summary_zh")
+            or ""
+        ).strip()
 
-        lines.append(f"[{title_safe}]({link})")
+        # 外媒：标题点进中文摘要；原文单独给出（源站无中文版）
+        click_url = this_summary_url if (need_zh_body and this_summary_url) else link
+        lines.append(f"[{title_safe}]({click_url})")
         if category == "重大安全事件":
             pri = item.get("incident_priority")
             if pri not in ("high", "medium", "low"):
@@ -1910,9 +1937,15 @@ def _build_single_category_content(category, items):
             lines.append(f"> {time_str}（{src}）")
 
         if is_fu:
-            # 跟进项摘要在前，再写关联此前（标题译中文，链优先中文摘要）
-            if this_summary_url:
+            if this_summary_url and click_url != this_summary_url:
                 lines.append(f"> [中文摘要]({this_summary_url})")
+            elif this_summary_url and link:
+                lines.append(f"> [原文]({link})")
+            elif inline_zh:
+                one = re.sub(r"\s+", " ", inline_zh)[:220]
+                lines.append(f"> 摘要：{one}")
+                if link:
+                    lines.append(f"> [原文]({link})")
             parent_title_raw = (item.get("_followup_of_title") or "").strip()
             parent_link = (item.get("_followup_of_link") or "").strip()
             parent_row = _lookup_article_row(parent_link) if parent_link else {}
@@ -1925,7 +1958,7 @@ def _build_single_category_content(category, items):
                 parent_row, parent_title_raw, parent_link
             )
             parent_sum = (parent_row.get("summary_url") or "").strip()
-            if TRANSLATE_ENABLED and (parent_row.get("title") or parent_title_raw):
+            if _body_summary_enabled() and (parent_row.get("title") or parent_title_raw):
                 need = _needs_chinese_body_summary(
                     parent_item, parent_row.get("title") or parent_title_raw
                 ) or _should_translate_title(
@@ -1937,16 +1970,29 @@ def _build_single_category_content(category, items):
                     )
             if parent_zh:
                 psafe = parent_zh.replace("]", "］").replace("[", "［")
-                # 关联项：中文标题 + 中文摘要链（可不贴英文原文）
                 if parent_sum:
-                    lines.append(f"> 关联此前：{psafe}")
-                    lines.append(f"> [中文摘要]({parent_sum})")
+                    lines.append(f"> 关联此前：[{psafe}]({parent_sum})")
+                    if parent_link:
+                        lines.append(f"> [原文]({parent_link})")
                 elif parent_link:
                     lines.append(f"> 关联此前：[{psafe}]({parent_link})")
                 else:
                     lines.append(f"> 关联此前：{psafe}")
-        elif this_summary_url:
-            lines.append(f"> [中文摘要]({this_summary_url})")
+        elif need_zh_body:
+            if this_summary_url:
+                # 标题已链到摘要时，只补原文；否则单独给中文摘要
+                if click_url == this_summary_url:
+                    if link:
+                        lines.append(f"> [原文]({link})")
+                else:
+                    lines.append(f"> [中文摘要]({this_summary_url})")
+            elif inline_zh:
+                one = re.sub(r"\s+", " ", inline_zh)[:220]
+                lines.append(f"> 摘要：{one}")
+                if link and click_url != link:
+                    lines.append(f"> [原文]({link})")
+            elif link and click_url != link:
+                lines.append(f"> [原文]({link})")
         lines.append("")
     return "\n".join(lines).strip()
 

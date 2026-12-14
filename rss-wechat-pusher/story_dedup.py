@@ -1,11 +1,10 @@
 """
-跨源同一事件去重：不同网站转载/改写同一新闻时，只保留一条推送。
+跨源同一事件去重 / 跟进挂靠。
 
-层级：
-  1) 标题归一化 + 相似度（SequenceMatcher / ngram / 公共子串）
-  2) 事件指纹（实体线索 + CVE + 事件类型词）重叠 → 同事件
-  3) 跟进稿识别：实质进展不丢弃，标记 is_followup / _followup_of
-  4) 灰区对可由 story_dedup_llm 二次判定
+架构（LLM 主判）：
+  1) 规则只做召回 Top-K + 硬闸（完全同题 / 高置信中文转载 / 专名冲突）
+  2) LLM 对候选终裁：same_event | followup | distinct
+  3) 同事件保留最先发稿；实质跟进保留并标记 is_followup / _followup_of
 """
 from __future__ import annotations
 
@@ -166,11 +165,26 @@ _GENERIC_TECH_TOKENS = frozenset(
         "gateway",
         "linux",
         "windows",
+        "macos",
+        "wild",  # in the wild 套话
+        "previously",
+        "undisclosed",
+        "testing",
+        "reveals",
+        "flaws",
+        "script",
+        "hardening",
+        "revised",
+        "release",
+        "released",
+        "address",
+        "actively",
         "microsoft",  # 厂商级不够；须 IIS/Exchange 等产品名
         "cisco",
         "apple",
         "google",
         "oracle",
+
         "漏洞",
         "零日",
         "在野",
@@ -268,6 +282,20 @@ def _specific_tokens(tokens: frozenset) -> frozenset:
     )
 
 
+def entities_conflict(
+    title_a: str,
+    title_b: str,
+    summary_a: str = "",
+    summary_b: str = "",
+) -> bool:
+    """双方都有具体专名且互不重叠 → 不同主体（禁止同事件/跟进）。"""
+    fa = story_fingerprint(title_a, summary_a)
+    fb = story_fingerprint(title_b, summary_b)
+    sa = _specific_tokens(fa.get("tokens") or frozenset())  # type: ignore
+    sb = _specific_tokens(fb.get("tokens") or frozenset())  # type: ignore
+    return bool(sa and sb and not (sa & sb))
+
+
 def _specific_cn_grams(grams: frozenset) -> frozenset:
     """去掉厂商/技术通配字窗，避免「微软零日」把 IIS 挂到 Exchange。"""
     out = set()
@@ -335,6 +363,51 @@ def _char_ngrams(s: str, n: int = 2) -> set:
     return {s[i : i + n] for i in range(len(s) - n + 1)}
 
 
+# 纯英文长子串抬分时忽略的通配词干（避免 vulnerabilities 等把无关稿抬到 0.85）
+_EN_GENERIC_SUBSTR = frozenset(
+    {
+        "vulnerability",
+        "vulnerabilities",
+        "vulnerabilit",
+        "security",
+        "cybersecurity",
+        "ransomware",
+        "activelyexplo",
+        "exploitation",
+        "zeroday",
+        "0day",
+        "patch",
+        "patches",
+        "patched",
+        "disclosure",
+        "undisclosed",
+        "previously",
+        "critical",
+        "remote",
+        "codeexecution",
+        "privilege",
+        "escalation",
+        "authentication",
+        "unauthorized",
+        "compromise",
+        "compromised",
+        "malware",
+        "phishing",
+        "botnet",
+        "advisory",
+        "released",
+        "addressing",
+        "addresses",
+        "hardeningscript",
+        "beforetherelease",
+    }
+)
+
+
+def _has_cjk(s: str) -> bool:
+    return bool(re.search(r"[\u4e00-\u9fff]", s or ""))
+
+
 def title_similarity(a: str, b: str) -> float:
     na, nb = normalize_title(a), normalize_title(b)
     if not na or not nb:
@@ -349,12 +422,23 @@ def title_similarity(a: str, b: str) -> float:
     if ga and gb:
         jacc = len(ga & gb) / len(ga | gb)
         ratio = max(ratio, jacc)
-    if len(na) >= _LONG_SUBSTR and len(nb) >= _LONG_SUBSTR:
+    # 长公共子串抬分：中文保留；纯英文须更长且非子串通配词干
+    # （否则 vulnerabilities 等 12 字符就会把 Mitel 与 Anthropic 抬到 0.85）
+    use_cjk = _has_cjk(na) or _has_cjk(nb)
+    need = _LONG_SUBSTR if use_cjk else max(_LONG_SUBSTR + 8, 20)
+    if len(na) >= need and len(nb) >= need:
         shorter, longer = (na, nb) if len(na) <= len(nb) else (nb, na)
-        for i in range(len(shorter) - _LONG_SUBSTR + 1):
-            if shorter[i : i + _LONG_SUBSTR] in longer:
-                ratio = max(ratio, 0.85)
-                break
+        for i in range(len(shorter) - need + 1):
+            sub = shorter[i : i + need]
+            if sub not in longer:
+                continue
+            if not use_cjk and (
+                sub in _EN_GENERIC_SUBSTR
+                or any(g in sub for g in _EN_GENERIC_SUBSTR if len(g) >= 8)
+            ):
+                continue
+            ratio = max(ratio, 0.85 if use_cjk else 0.78)
+            break
     return ratio
 
 
@@ -381,8 +465,94 @@ def is_same_story(
     return combined_similarity(title_a, title_b, summary_a, summary_b) >= threshold
 
 
-# 仅极高相似才规则直接判同事件；其余疑似同事件 → maybe_same 交 LLM
+# 几乎全文一致才用超高阈值；中文改写转载用稍低阈值 + 字窗重叠（规则快路径）
 _RULE_SAME_SIM = float(os.getenv("STORY_DEDUP_RULE_SAME_SIM", "0.95") or "0.95")
+_RULE_REPOST_SIM = float(os.getenv("STORY_DEDUP_RULE_REPOST_SIM", "0.82") or "0.82")
+_RULE_REPOST_GRAMS = int(os.getenv("STORY_DEDUP_RULE_REPOST_GRAMS", "4") or "4")
+# LLM 主判：召回阈值放宽 + Top-K
+_RECALL_SIM = float(os.getenv("STORY_DEDUP_RECALL_SIM", "0.35") or "0.35")
+_LLM_TOPK = int(os.getenv("STORY_DEDUP_LLM_TOPK", "5") or "5")
+_NUM_TOKEN = re.compile(r"\d{2,}")
+
+
+def rule_fast_same_event(
+    title_a: str,
+    title_b: str,
+    summary_a: str = "",
+    summary_b: str = "",
+) -> bool:
+    """
+    规则可直接定案的同事件：归一化全同、超高相似、或高置信中文改写转载。
+    专名冲突一律 False。
+    """
+    if entities_conflict(title_a, title_b, summary_a, summary_b):
+        return False
+    sim = combined_similarity(title_a, title_b, summary_a, summary_b)
+    fa = story_fingerprint(title_a, summary_a)
+    fb = story_fingerprint(title_b, summary_b)
+    na, nb = str(fa.get("norm") or ""), str(fb.get("norm") or "")
+    if na and nb and na == nb:
+        return True
+    if sim >= _RULE_SAME_SIM:
+        return True
+    if is_followup_title(title_b, summary_b):
+        return False
+    soft_grams = _specific_cn_grams(fa.get("cn_grams") or frozenset()) & _specific_cn_grams(  # type: ignore
+        fb.get("cn_grams") or frozenset()  # type: ignore
+    )
+    shared_nums = set(_NUM_TOKEN.findall(na)) & set(_NUM_TOKEN.findall(nb))
+    if sim >= _RULE_REPOST_SIM and len(soft_grams) >= _RULE_REPOST_GRAMS:
+        return True
+    if (
+        sim >= 0.75
+        and len(soft_grams) >= _RULE_REPOST_GRAMS
+        and shared_nums
+    ):
+        return True
+    return False
+
+
+def recall_relation_candidates(
+    title: str,
+    summary: str,
+    candidates: Sequence[Tuple[str, str]],
+    candidate_summaries: Optional[Dict[str, str]] = None,
+    limit: Optional[int] = None,
+    recall_sim: Optional[float] = None,
+) -> List[Tuple[str, str, float, str]]:
+    """
+    廉价召回待 LLM 终裁的对照稿。
+    返回 [(other_title, other_link, score, hint), ...]，已按 score 降序，最多 limit 条。
+    专名冲突的对照稿直接跳过（不进 LLM）。
+    """
+    sums = candidate_summaries or {}
+    top_k = _LLM_TOPK if limit is None else max(1, int(limit))
+    floor = _RECALL_SIM if recall_sim is None else float(recall_sim)
+    out: List[Tuple[str, str, float, str]] = []
+    follow_new = is_followup_title(title, summary)
+    for other_title, other_link in candidates:
+        if not other_title:
+            continue
+        other_sum = sums.get(other_link, "")
+        if entities_conflict(title, other_title, summary, other_sum):
+            continue
+        score = combined_similarity(title, other_title, summary, other_sum)
+        fa = story_fingerprint(title, summary)
+        fb = story_fingerprint(other_title, other_sum)
+        ov = fingerprint_overlap(fa, fb)
+        # 跟进词 + 弱重叠也召回，避免实质进展因字面分低漏挂
+        weak_ok = follow_new and max(score, ov) >= max(0.22, floor - 0.12)
+        if score < floor and ov < floor and not weak_ok:
+            continue
+        if follow_new and max(score, ov) >= 0.28:
+            hint = "maybe_followup"
+        elif score >= _SIM_RATIO or ov >= 0.55:
+            hint = "maybe_same"
+        else:
+            hint = "gray"
+        out.append((other_title, other_link, max(score, ov), hint))
+    out.sort(key=lambda x: -x[2])
+    return out[:top_k]
 
 
 def classify_pair(
@@ -395,7 +565,7 @@ def classify_pair(
     """
     返回: same_event | maybe_same | maybe_followup | distinct | gray
 
-    - same_event：仅标题几乎一致（规则可定）
+    - same_event：标题几乎一致，或高相似中文改写转载（规则可定）
     - maybe_same / maybe_followup / gray：须 LLM 判定是否同一事件或实质跟进
     """
     sim = combined_similarity(title_a, title_b, summary_a, summary_b)
@@ -412,12 +582,37 @@ def classify_pair(
         fb.get("cn_grams") or frozenset()  # type: ignore
     )
     shared_anchor = strong_anchor or bool(soft_grams)
+    shared_nums = set(_NUM_TOKEN.findall(na)) & set(_NUM_TOKEN.findall(nb))
+    # 双方都有专名且互不重叠（汇丰 vs 渣打 / Mitel vs Anthropic）→ 不同主体
+    conflicting_entities = bool(spec_a and spec_b and not (spec_a & spec_b))
+
+    # 专名冲突：绝不是同事件/跟进（勿再进 LLM 灰区被误挂「关联此前」）
+    if conflicting_entities:
+        return "distinct"
 
     # 几乎同一标题 → 规则同事件（多源转载）
-    if na and nb and (na == nb or sim >= _RULE_SAME_SIM):
+    if na and nb and na == nb:
+        return "same_event"
+    if na and nb and sim >= _RULE_SAME_SIM:
         return "same_event"
 
-    # 疑似同事件 / 跟进 → 一律交 LLM（不再用规则直接 same_event）
+    # 中文改写转载：标题高度相似 + 具体字窗（可选数字锚点）→ 直接同事件
+    # 例：「网络攻击」vs「黑客攻击」、「血液机构冷库」vs「血液冷库」
+    if (
+        not follow_b
+        and sim >= _RULE_REPOST_SIM
+        and len(soft_grams) >= _RULE_REPOST_GRAMS
+    ):
+        return "same_event"
+    if (
+        not follow_b
+        and sim >= 0.75
+        and len(soft_grams) >= _RULE_REPOST_GRAMS
+        and shared_nums
+    ):
+        return "same_event"
+
+    # 疑似同事件 / 跟进 → 交 LLM
     # 跟进额外要求 strong_anchor，避免「同厂商不同产品 / 仅共有 root」进 LLM 被误判
     if sim >= threshold or ov >= 0.72:
         if follow_b and strong_anchor:
@@ -475,24 +670,25 @@ def match_against(
 ) -> Optional[Tuple[str, str, str]]:
     """
     返回 (verdict, matched_title, matched_link)；
-    verdict: same_event | maybe_same | maybe_followup；其余 None。
+    verdict: same_event | maybe_same | maybe_followup | gray；其余 None。
+    规则快路径优先；否则返回召回 Top-1（供旧调用方，主流程请用 recall + LLM）。
     """
     sums = candidate_summaries or {}
-    best: Optional[Tuple[float, str, str, str]] = None
     for other_title, other_link in candidates:
         other_sum = sums.get(other_link, "")
-        verdict = classify_pair(
-            other_title, title, other_sum, summary, threshold=threshold
-        )
-        if verdict == "same_event":
-            return verdict, other_title, other_link
-        if verdict in ("maybe_same", "maybe_followup", "gray"):
-            score = combined_similarity(title, other_title, summary, other_sum)
-            if best is None or score > best[0]:
-                hint = "maybe_same" if verdict == "gray" else verdict
-                best = (score, hint, other_title, other_link)
-    if best:
-        return best[1], best[2], best[3]
+        if rule_fast_same_event(other_title, title, other_sum, summary):
+            return "same_event", other_title, other_link
+    recalled = recall_relation_candidates(
+        title,
+        summary,
+        candidates,
+        candidate_summaries=sums,
+        limit=1,
+        recall_sim=min(_RECALL_SIM, float(threshold)) if threshold else _RECALL_SIM,
+    )
+    if recalled:
+        ot, ol, _, hint = recalled[0]
+        return hint, ot, ol
     return None
 
 
@@ -505,23 +701,17 @@ def collect_llm_candidates(
     limit: int = 3,
 ) -> List[Tuple[str, str, float, str]]:
     """
-    待 LLM 判定的候选：[(other_title, other_link, score, hint), ...]
-    hint: gray | maybe_same | maybe_followup
+    兼容旧名：改为召回 Top-K（threshold 仅作下限参考，默认走 STORY_DEDUP_RECALL_SIM）。
     """
-    sums = candidate_summaries or {}
-    out: List[Tuple[str, str, float, str]] = []
-    for other_title, other_link in candidates:
-        other_sum = sums.get(other_link, "")
-        verdict = classify_pair(
-            other_title, title, other_sum, summary, threshold=threshold
-        )
-        if verdict not in ("gray", "maybe_same", "maybe_followup"):
-            continue
-        score = combined_similarity(title, other_title, summary, other_sum)
-        hint = "maybe_same" if verdict == "gray" else verdict
-        out.append((other_title, other_link, score, hint))
-    out.sort(key=lambda x: -x[2])
-    return out[:limit]
+    floor = min(float(threshold), _RECALL_SIM) if threshold else _RECALL_SIM
+    return recall_relation_candidates(
+        title,
+        summary,
+        candidates,
+        candidate_summaries=candidate_summaries,
+        limit=limit,
+        recall_sim=floor,
+    )
 
 
 def item_publish_sort_key(item: dict) -> str:
@@ -535,6 +725,17 @@ def item_publish_sort_key(item: dict) -> str:
     return "9999-99-99 99:99:99"
 
 
+def _llm_dedup_enabled(use_llm: Optional[bool]) -> bool:
+    if use_llm is not None:
+        return bool(use_llm)
+    return (os.getenv("STORY_DEDUP_LLM", "1") or "1").strip().lower() not in (
+        "0",
+        "false",
+        "no",
+        "off",
+    )
+
+
 def dedupe_items_keep_first(
     items: List[dict],
     prior_titles: Iterable[Tuple[str, str]] | None = None,
@@ -544,11 +745,13 @@ def dedupe_items_keep_first(
     use_llm: Optional[bool] = None,
 ) -> Tuple[List[dict], List[dict]]:
     """
-    批次内 + 相对已推标题去重。
-    - 批次按发稿时间升序，同事件保留最早发稿
-    - 疑似同事件 / 跟进交 LLM；LLM 判 same_event 则去重
+    批次内 + 相对已推标题去重（LLM 主判）。
+
+    - 按发稿时间升序；同事件保留最早发稿
+    - 规则快路径：完全同题 / 高置信中文转载 → 直接 same_event
+    - 其余：召回 Top-K → LLM 终裁 same_event / followup / distinct
+    - 专名冲突对照稿不进候选；LLM 误判再硬闸否决
     """
-    # 先发先处理 → 后发更容易对上「已保留的最早稿」
     ordered = sorted(list(items or []), key=item_publish_sort_key)
     prior = list(prior_titles or [])
     sums = dict(prior_summaries or {})
@@ -564,127 +767,183 @@ def dedupe_items_keep_first(
     dropped: List[dict] = []
     seen_local: List[Tuple[str, str]] = []
     llm_queue: List[dict] = []
-    # link → 已保留条目（用于同事件时记录「保留的是哪条」）
     kept_by_link: Dict[str, dict] = {}
+    do_llm = _llm_dedup_enabled(use_llm)
 
     def _all_cands() -> List[Tuple[str, str]]:
         return prior + seen_local
+
+    def _keep(item: dict) -> None:
+        kept.append(item)
+        t, lk = item.get("title") or "", item.get("link") or ""
+        if t and lk:
+            seen_local.append((t, lk))
+            kept_by_link[lk] = item
 
     for item in ordered:
         title = item.get("title") or ""
         link = item.get("link") or ""
         summary = item.get("summary") or ""
+        cands_all = _all_cands()
 
-        hit = match_against(title, _all_cands(), threshold, summary, sums)
-        if hit:
-            verdict, mt, ml = hit
-            if verdict == "same_event":
-                dup = dict(item)
-                dup["dedup_of_title"] = mt
-                dup["dedup_of_link"] = ml
-                dropped.append(dup)
-                continue
-            llm_queue.append(
-                {
-                    "item": item,
-                    "parent_title": mt,
-                    "parent_link": ml,
-                    "hint": verdict,
-                }
+        # 1) 规则快路径：对任一对照稿直接 same_event
+        fast_hit = None
+        for ot, ol in cands_all:
+            if rule_fast_same_event(ot, title, sums.get(ol, ""), summary):
+                # 优先更早发稿的对照
+                if fast_hit is None:
+                    fast_hit = (ot, ol)
+                else:
+                    pub_old = pubs.get(ol) or "9999"
+                    pub_cur = pubs.get(fast_hit[1]) or "9999"
+                    if pub_old < pub_cur:
+                        fast_hit = (ot, ol)
+        if fast_hit:
+            dup = dict(item)
+            dup["dedup_of_title"] = fast_hit[0]
+            dup["dedup_of_link"] = fast_hit[1]
+            dropped.append(dup)
+            print(
+                f"[去重] 规则同事件，保留先发「{fast_hit[0][:28]}」，去掉「{title[:28]}」",
+                flush=True,
             )
             continue
 
-        cands = collect_llm_candidates(
-            title, summary, _all_cands(), threshold, sums, limit=2
+        # 2) 召回 Top-K → 交 LLM（无候选则直接保留）
+        recalled = recall_relation_candidates(
+            title,
+            summary,
+            cands_all,
+            candidate_summaries=sums,
+            limit=_LLM_TOPK,
+            recall_sim=min(_RECALL_SIM, float(threshold)) if threshold else _RECALL_SIM,
         )
-        if cands:
-            gt, gl, _, hint = cands[0]
-            llm_queue.append(
-                {
-                    "item": item,
-                    "parent_title": gt,
-                    "parent_link": gl,
-                    "hint": hint,
-                }
-            )
+        if not recalled:
+            _keep(item)
             continue
 
-        kept.append(item)
-        if title and link:
-            seen_local.append((title, link))
-            kept_by_link[link] = item
-
-    if use_llm is None:
-        use_llm = (os.getenv("STORY_DEDUP_LLM", "1") or "1").strip().lower() not in (
-            "0",
-            "false",
-            "no",
-            "off",
+        llm_queue.append(
+            {
+                "item": item,
+                "candidates": [
+                    {
+                        "title": gt,
+                        "link": gl,
+                        "score": sc,
+                        "hint": hint,
+                    }
+                    for gt, gl, sc, hint in recalled
+                ],
+            }
         )
 
-    llm_verdicts: Dict[str, str] = {}
-    if llm_queue and use_llm:
+    group_verdicts: Dict[str, Dict[str, str]] = {}
+    if llm_queue and do_llm:
         try:
-            from story_dedup_llm import resolve_relation_pairs
+            from story_dedup_llm import resolve_relation_groups
 
-            pairs = []
+            groups = []
             for g in llm_queue:
                 it = g["item"]
-                pl = g.get("parent_link") or ""
-                pairs.append(
+                gid = it.get("link") or str(id(it))
+                cands_payload = []
+                for c in g.get("candidates") or []:
+                    pl = c.get("link") or ""
+                    cands_payload.append(
+                        {
+                            "id": pl,
+                            "link": pl,
+                            "title": c.get("title") or "",
+                            "summary": (sums.get(pl) or "")[:280],
+                            "published": (pubs.get(pl) or "")[:19],
+                            "hint": c.get("hint") or "maybe_same",
+                            "score": c.get("score"),
+                        }
+                    )
+                groups.append(
                     {
-                        "id": it.get("link") or str(id(it)),
+                        "id": gid,
                         "new_title": it.get("title") or "",
                         "new_summary": (it.get("summary") or "")[:280],
                         "new_published": (it.get("published_str") or "")[:19],
-                        "old_title": g.get("parent_title") or "",
-                        "old_summary": (sums.get(pl) or "")[:280],
-                        "old_link": pl,
-                        "old_published": (pubs.get(pl) or "")[:19],
-                        "hint": g.get("hint") or "maybe_same",
+                        "candidates": cands_payload,
                     }
                 )
-            llm_verdicts = resolve_relation_pairs(pairs)
+            group_verdicts = resolve_relation_groups(groups)
         except Exception as e:
             print(f"[去重] LLM 关系判定失败，疑似对按独立事件保留: {e}", flush=True)
 
-    # LLM 队列也按发稿时间处理，保证「先发保留」
     llm_queue.sort(key=lambda g: item_publish_sort_key(g.get("item") or {}))
 
     for g in llm_queue:
         it = dict(g["item"])
         title = it.get("title") or ""
         link = it.get("link") or ""
-        mt = g.get("parent_title") or ""
-        ml = g.get("parent_link") or ""
         key = link or str(id(g["item"]))
-        verdict = (llm_verdicts.get(key) or "distinct").strip().lower()
+        cands = list(g.get("candidates") or [])
+        by_link = {str(c.get("link") or ""): c for c in cands}
 
-        # 若 LLM 未开：高置信 maybe_same 仍不当同事件丢掉，避免误杀
-        if verdict == "same_event":
+        info = group_verdicts.get(key) or {}
+        verdict = (info.get("verdict") or "").strip().lower()
+        matched_id = (info.get("matched_id") or "").strip()
+        reason = (info.get("reason") or "").strip()
+
+        # LLM 关闭或失灵：不对灰区误杀；仅当唯一高相似候选且规则 classify 为 same_event
+        if not verdict:
+            if not do_llm and cands:
+                top = cands[0]
+                mt, ml = top.get("title") or "", top.get("link") or ""
+                if rule_fast_same_event(
+                    mt, title, sums.get(ml, ""), it.get("summary") or ""
+                ):
+                    verdict, matched_id = "same_event", ml
+                else:
+                    verdict = "distinct"
+            else:
+                verdict = "distinct"
+
+        mt = (by_link.get(matched_id) or {}).get("title") or ""
+        ml = matched_id
+        if verdict in ("same_event", "followup") and not ml and cands:
+            # 模型漏填 matched_id → 用最高分候选兜底
+            top = cands[0]
+            mt, ml = top.get("title") or "", top.get("link") or ""
+
+        parent_sum = (sums.get(ml) or "")[:400]
+        if verdict in ("same_event", "followup") and entities_conflict(
+            title, mt, it.get("summary") or "", parent_sum
+        ):
+            print(
+                f"[去重] 专名冲突，否决 {verdict}：「{title[:28]}」≠「{mt[:28]}」",
+                flush=True,
+            )
+            verdict = "distinct"
+
+        if verdict == "same_event" and ml:
             it["dedup_of_title"] = mt
             it["dedup_of_link"] = ml
             dropped.append(it)
             print(
-                f"[去重] LLM同事件，保留先发「{mt[:28]}」，去掉「{title[:28]}」",
+                f"[去重] LLM同事件，保留先发「{mt[:28]}」，去掉「{title[:28]}」"
+                + (f"（{reason}）" if reason else ""),
                 flush=True,
             )
             continue
-        if verdict == "followup":
+        if verdict == "followup" and ml:
             it["is_followup"] = True
             it["_followup_of_title"] = mt
             it["_followup_of_link"] = ml
-            kept.append(it)
-            if title and link:
-                seen_local.append((title, link))
-                kept_by_link[link] = it
+            if reason:
+                it["_followup_reason"] = reason
+            _keep(it)
+            print(
+                f"[去重] LLM跟进：「{title[:28]}」←「{mt[:28]}」"
+                + (f"（{reason}）" if reason else ""),
+                flush=True,
+            )
             continue
-        kept.append(it)
-        if title and link:
-            seen_local.append((title, link))
-            kept_by_link[link] = it
+        _keep(it)
 
-    # 输出仍按发稿时间，便于推送顺序稳定
     kept.sort(key=item_publish_sort_key)
     return kept, dropped
 
@@ -710,14 +969,18 @@ def merge_articles_for_display(
         for primary in out:
             if primary.get("is_followup"):
                 continue
-            v = classify_pair(
+            if rule_fast_same_event(
+                primary.get("title") or "",
+                title,
+                primary.get("summary") or "",
+                summary,
+            ) or classify_pair(
                 primary.get("title") or "",
                 title,
                 primary.get("summary") or "",
                 summary,
                 threshold=threshold,
-            )
-            if v == "same_event":
+            ) == "same_event":
                 primary["_dup_count"] = int(primary.get("_dup_count") or 0) + 1
                 titles = list(primary.get("_dup_titles") or [])
                 if title:
@@ -736,89 +999,131 @@ def attach_followups_to_parents(
     threshold: float = _SIM_RATIO,
 ) -> List[dict]:
     """
-    将「LLM 已确认」或本函数经 LLM 新确认的跟进稿挂到父事件。
+    将跟进稿挂到父事件：召回 Top-K + LLM 终裁（与推送去重同一套）。
     返回 [{"parent_title","parent_link","parent_category","updates":[...]}, ...]
     """
     marked = []
-    pending_llm: List[dict] = []
+    pending: List[dict] = []
+
+    pool_titles: List[Tuple[str, str]] = []
+    pool_sums: Dict[str, str] = {}
+    pool_pubs: Dict[str, str] = {}
+    for p in parent_pool:
+        t, lk = p.get("title") or "", p.get("link") or ""
+        if t and lk:
+            pool_titles.append((t, lk))
+            pool_sums[lk] = (p.get("summary") or "")[:400]
+            if p.get("published_str"):
+                pool_pubs[lk] = str(p.get("published_str") or "")[:19]
 
     for a in day_articles:
         aa = dict(a)
         if aa.get("is_followup") and aa.get("_followup_of_link"):
             marked.append(aa)
             continue
-        # 候选：标题含进展词，或与父池高相关
-        best = None
-        best_score = 0.0
-        for p in parent_pool:
-            if (p.get("link") or "") == (aa.get("link") or ""):
-                continue
-            score = combined_similarity(
-                p.get("title") or "",
-                aa.get("title") or "",
-                p.get("summary") or "",
-                aa.get("summary") or "",
-            )
-            if score > best_score:
-                best_score = score
-                best = p
-        hint_fu = is_followup_title(aa.get("title") or "", aa.get("summary") or "")
-        if not best or best_score < 0.35:
+        title = aa.get("title") or ""
+        summary = aa.get("summary") or ""
+        link = aa.get("link") or ""
+        # 排除自身
+        cands = [(t, lk) for t, lk in pool_titles if lk != link]
+        recalled = recall_relation_candidates(
+            title,
+            summary,
+            cands,
+            candidate_summaries=pool_sums,
+            limit=_LLM_TOPK,
+            recall_sim=min(_RECALL_SIM, float(threshold) - 0.1)
+            if threshold
+            else _RECALL_SIM,
+        )
+        if not recalled:
             continue
-        if not hint_fu and best_score < max(0.55, threshold - 0.05):
-            continue
-        pending_llm.append({"item": aa, "parent": best, "score": best_score})
+        pending.append({"item": aa, "candidates": recalled})
 
-    if pending_llm:
+    if pending:
         try:
-            from story_dedup_llm import resolve_relation_pairs
+            from story_dedup_llm import resolve_relation_groups
 
-            pairs = []
-            for row in pending_llm:
+            groups = []
+            for row in pending:
                 it = row["item"]
-                p = row["parent"]
-                pairs.append(
+                gid = it.get("link") or str(id(it))
+                cands_payload = []
+                for gt, gl, sc, hint in row["candidates"]:
+                    cands_payload.append(
+                        {
+                            "id": gl,
+                            "link": gl,
+                            "title": gt,
+                            "summary": (pool_sums.get(gl) or "")[:280],
+                            "published": (pool_pubs.get(gl) or "")[:19],
+                            "hint": hint or "maybe_followup",
+                            "score": sc,
+                        }
+                    )
+                groups.append(
                     {
-                        "id": it.get("link") or str(id(it)),
+                        "id": gid,
                         "new_title": it.get("title") or "",
                         "new_summary": (it.get("summary") or "")[:280],
-                        "old_title": p.get("title") or "",
-                        "old_summary": (p.get("summary") or "")[:280],
-                        "old_link": p.get("link") or "",
-                        "hint": "maybe_followup",
+                        "new_published": (it.get("published_str") or "")[:19],
+                        "candidates": cands_payload,
                     }
                 )
-            verdicts = resolve_relation_pairs(pairs)
-            for row in pending_llm:
+            verdicts = resolve_relation_groups(groups)
+            for row in pending:
                 it = row["item"]
-                p = row["parent"]
                 key = it.get("link") or str(id(it))
-                if (verdicts.get(key) or "").strip().lower() != "followup":
+                info = verdicts.get(key) or {}
+                if (info.get("verdict") or "").strip().lower() != "followup":
+                    continue
+                mid = (info.get("matched_id") or "").strip()
+                if not mid:
+                    # 兜底最高分候选
+                    mid = row["candidates"][0][1]
+                parent = next((p for p in parent_pool if (p.get("link") or "") == mid), None)
+                pt = (parent or {}).get("title") or next(
+                    (t for t, lk in row["candidates"] if lk == mid),
+                    "",
+                )
+                if entities_conflict(
+                    it.get("title") or "",
+                    pt,
+                    it.get("summary") or "",
+                    (parent or {}).get("summary") or pool_sums.get(mid, ""),
+                ):
+                    print(
+                        f"[日报跟进] 专名冲突，跳过误挂：「{(it.get('title') or '')[:28]}」"
+                        f"≠「{pt[:28]}」",
+                        flush=True,
+                    )
                     continue
                 it["is_followup"] = True
-                it["_followup_of_title"] = p.get("title")
-                it["_followup_of_link"] = p.get("link")
+                it["_followup_of_title"] = pt
+                it["_followup_of_link"] = mid
+                if info.get("reason"):
+                    it["_followup_reason"] = info.get("reason")
                 marked.append(it)
         except Exception as e:
-            print(f"[日报跟进] LLM 确认失败，跳过规则挂靠: {e}", flush=True)
+            print(f"[日报跟进] LLM 确认失败，跳过挂靠: {e}", flush=True)
 
-    groups: Dict[str, dict] = {}
+    groups_out: Dict[str, dict] = {}
     for a in marked:
         pl = a.get("_followup_of_link") or ""
         pt = a.get("_followup_of_title") or ""
         key = pl or pt
         if not key:
             continue
-        if key not in groups:
+        if key not in groups_out:
             parent = next(
                 (p for p in parent_pool if (p.get("link") or "") == pl),
                 None,
             )
-            groups[key] = {
+            groups_out[key] = {
                 "parent_title": (parent or {}).get("title") or pt,
                 "parent_link": pl,
                 "parent_category": (parent or {}).get("category") or "",
                 "updates": [],
             }
-        groups[key]["updates"].append(a)
-    return list(groups.values())
+        groups_out[key]["updates"].append(a)
+    return list(groups_out.values())

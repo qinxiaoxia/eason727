@@ -27,7 +27,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from ops_common import REPORTS_DIR, connect_db, db_path, list_feedback
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-DEFAULT_GOAL = "对照 Skylance 近 7 天，梳理重点赛道（港/内地金融、马会、博彩福彩）库无与库有未推，给出补源/漏斗建议（只分析不改生产）。"
+DEFAULT_GOAL = "对照 Skylance 近 7 天，梳理重点赛道（金融/交易/马会/博彩福彩；全球银行/博彩优先）库无与库有未推，给出补源/漏斗建议（只分析不改生产）。"
 
 _SYSTEM = """你是网络安全情报只读运维 Agent。根据用户目标，调用工具收集证据，最后给出中文结论。
 

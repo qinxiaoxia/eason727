@@ -10,17 +10,19 @@
   A. 国家/部委/央媒等发布的重点新闻
   B. 划时代或重大 AI 事件 / 重大 AI 技术突破
   C. 全国级或国际顶级赛事（校园赛已在噪声层剔除）
-  D. 重点赛道（港/内地金融银行、马会、博彩福彩 + 安全），见 watchlist.py
+  D. 重点赛道（金融 / 交易 / 马会 / 博彩福彩 + 安全），见 watchlist.py
+     全球银行/博彩为第一优先级，规则未命中时可由模型抬升
 
 环境变量：
   SOFT_CATEGORY_FILTER=0     — 关闭（四类照常推企微）
+  SOFT_PUSH_LLM=0            — 关闭例外的模型终裁（仅规则+重点赛道 LLM）
   SOFT_PUSH_EXTRA_KEYWORDS   — 逗号分隔，追加放行关键词
 """
 from __future__ import annotations
 
 import os
 import re
-from typing import List, Sequence, Tuple
+from typing import Dict, List, Sequence, Tuple
 
 from watchlist import watchlist_match
 
@@ -113,6 +115,15 @@ def soft_category_filter_enabled() -> bool:
     return not _env_flag_off("SOFT_CATEGORY_FILTER")
 
 
+def soft_push_llm_enabled() -> bool:
+    return (os.getenv("SOFT_PUSH_LLM", "1") or "1").strip().lower() not in (
+        "0",
+        "false",
+        "no",
+        "off",
+    )
+
+
 def _extra_patterns() -> List[re.Pattern]:
     raw = (os.getenv("SOFT_PUSH_EXTRA_KEYWORDS") or "").strip()
     if not raw:
@@ -138,11 +149,10 @@ _AI_RE = _compile_group(_MAJOR_AI)
 _CONTEST_RE = _compile_group(_NATIONAL_CONTEST)
 
 
-def should_push_soft_category(category: str, title: str, summary: str = "") -> Tuple[bool, str]:
-    """
-    对四类软推送分类：返回 (是否发企微, 原因)。
-    非四类请勿依赖本函数（调用方应先判断类别）。
-    """
+def should_push_soft_category_rule(
+    category: str, title: str, summary: str = ""
+) -> Tuple[bool, str]:
+    """仅规则 + 重点赛道规则（不含 LLM）。"""
     cat = (category or "").strip()
     if cat not in DIGEST_ONLY_CATEGORIES:
         return True, "非软推送类"
@@ -173,8 +183,65 @@ def should_push_soft_category(category: str, title: str, summary: str = "") -> T
                 return True, f"全国/顶级赛事: {pat.pattern}"
         return False, "非全国/顶级赛事→仅日报"
 
-    # 新闻 / AI 两类：未命中例外
     return False, "日常资讯→仅日报"
+
+
+def should_push_soft_category(category: str, title: str, summary: str = "") -> Tuple[bool, str]:
+    """
+    对四类软推送分类：返回 (是否发企微, 原因)。
+    规则未过时，单条场景不强制调 LLM（批量见 filter_*）。
+    """
+    return should_push_soft_category_rule(category, title, summary)
+
+
+def soft_exception_llm_batch(items: Sequence[dict]) -> Dict[str, str]:
+    """
+    规则未放行的软类稿：模型判定是否国家重点 / 重大AI / 顶级赛事。
+    返回 {link: reason}。
+    """
+    if not soft_push_llm_enabled() or not items:
+        return {}
+    from llm_gate import batch_gate, row_truthy
+
+    payload = []
+    for it in items:
+        lk = (it.get("link") or "").strip() or str(id(it))
+        cat = (it.get("category") or "").strip()
+        payload.append(
+            {
+                "id": lk,
+                "title": it.get("title") or "",
+                "summary": (it.get("summary") or "")[:220],
+                "extra": f"分类={cat}",
+            }
+        )
+    system = (
+        "你是网安值班编辑，判断「默认只进日报」的稿件是否应例外推到企业微信。"
+        "只输出 JSON 数组，不要 markdown。\n"
+        '每项: {"id":"...","push":true/false,"lane":"国家重点|重大AI|顶级赛事|否","reason":"一句中文"}\n'
+        "【push=true】仅当：\n"
+        "  - 国家/部委/央媒重点网安发布或紧急预警；\n"
+        "  - 划时代或重大 AI 产业/安全事件（不是日常产品小更新）；\n"
+        "  - 全国级或国际顶级网安赛事（不是校园赛、单位内部赛、颁奖喜报）。\n"
+        "【push=false】日常资讯、一般厂商通稿、校赛、招聘培训等。\n"
+        "银行/博彩重点赛道不在此判（另有通道）。宁可少推。"
+    )
+    rows = batch_gate(
+        system=system,
+        items=payload,
+        user_prefix="请判定是否例外推企微：",
+    )
+    out: Dict[str, str] = {}
+    for it in payload:
+        rid = it["id"]
+        row = rows.get(rid)
+        if row_truthy(row, "push"):
+            lane = str((row or {}).get("lane") or "").strip() or "例外"
+            reason = str((row or {}).get("reason") or "").strip()[:60]
+            out[rid] = f"LLM例外:{lane}" + (f"/{reason}" if reason else "")
+    if out:
+        print(f"[软推送] LLM 例外放行 {len(out)}/{len(payload)} 条", flush=True)
+    return out
 
 
 def filter_timed_items_for_soft_categories(
@@ -183,6 +250,7 @@ def filter_timed_items_for_soft_categories(
     """
     keep = 发企微；skip = 四类日常稿，记 digest_only 进 PDF。
     非四类一律 keep。
+    规则未抬升 → ①重点赛道 LLM（银行/博彩）②软例外 LLM（国家/AI/赛事）。
     """
     keep: List[dict] = []
     skip: List[dict] = []
@@ -191,9 +259,57 @@ def filter_timed_items_for_soft_categories(
         if cat not in DIGEST_ONLY_CATEGORIES:
             keep.append(it)
             continue
-        ok, reason = should_push_soft_category(cat, it.get("title") or "", it.get("summary") or "")
+        ok, reason = should_push_soft_category_rule(
+            cat, it.get("title") or "", it.get("summary") or ""
+        )
         if ok:
             keep.append(it)
         else:
             skip.append({**it, "_soft_skip_reason": reason})
+
+    if not skip:
+        return keep, skip
+
+    # 1) 全球银行/博彩第一优先级
+    try:
+        from watchlist import watchlist_llm_p0_batch
+
+        boosted = watchlist_llm_p0_batch(skip)
+    except Exception as e:
+        print(f"[软推送] 重点赛道 LLM 判定失败: {e}", flush=True)
+        boosted = {}
+    if boosted:
+        still_skip: List[dict] = []
+        for it in skip:
+            lk = (it.get("link") or "").strip() or str(id(it))
+            if lk in boosted:
+                keep.append({**it, "_soft_skip_reason": "", "_watchlist_reason": boosted[lk]})
+                print(
+                    f"[软推送] LLM第一优先级抬升企微: {(it.get('title') or '')[:48]}",
+                    flush=True,
+                )
+            else:
+                still_skip.append(it)
+        skip = still_skip
+
+    # 2) 国家重点 / 重大AI / 顶级赛事
+    if skip and soft_push_llm_enabled():
+        try:
+            exc = soft_exception_llm_batch(skip)
+        except Exception as e:
+            print(f"[软推送] 例外 LLM 判定失败: {e}", flush=True)
+            exc = {}
+        if exc:
+            still2: List[dict] = []
+            for it in skip:
+                lk = (it.get("link") or "").strip() or str(id(it))
+                if lk in exc:
+                    keep.append({**it, "_soft_skip_reason": "", "_soft_llm": exc[lk]})
+                    print(
+                        f"[软推送] LLM例外抬升企微: {(it.get('title') or '')[:48]}",
+                        flush=True,
+                    )
+                else:
+                    still2.append(it)
+            skip = still2
     return keep, skip

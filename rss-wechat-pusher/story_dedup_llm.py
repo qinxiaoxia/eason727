@@ -1,7 +1,7 @@
 """
-跨源关系 LLM 判定：same_event / followup / distinct。
+跨源关系 LLM 终裁：same_event / followup / distinct。
 
-followup 必须是「同一原始事件」的实质进展，禁止把同类新闻当跟进。
+规则只负责召回与硬闸；本模块对「一条新稿 × 多个对照稿」做批量裁决。
 """
 from __future__ import annotations
 
@@ -12,26 +12,60 @@ from typing import Any, Dict, List
 
 _SYSTEM = (
     "你是网络安全情报编辑，只做事件关系判定。只输出 JSON 数组，不要 markdown。\n"
-    "每项: {\"id\":\"...\",\"verdict\":\"same_event|followup|distinct\",\"reason\":\"一句中文\"}\n\n"
-    "【same_event】多源同爆、转载、改写、多语言报道，或重复陈述已知事实、无新的实质进展。\n"
-    "  典型：BBC/路透/安全媒体各自报道「某某银行遭勒索」，事实点一致 → same_event。\n"
-    "  注意：系统会保留发稿更早的那条并推送，你只需判定是否同一事件。\n"
+    "每项对应一条【新稿】，从若干【对照稿】里至多选一个关系：\n"
+    '{"id":"新稿id","verdict":"same_event|followup|distinct",'
+    '"matched_id":"对照稿id或空串","reason":"一句中文"}\n\n'
+    "【same_event】多源同爆、转载、改写、多语言报道，事实点一致且无实质新进展。\n"
+    "  例：三家公众号先后写「法国血液机构冷库遭攻击、温度被改到 110°C」→ same_event。\n"
+    "  系统会保留发稿更早的对照稿；你只需判定是否同一事件，matched_id 填该对照稿 id。\n"
     "【followup】必须同时满足：\n"
-    "  1) 与对照稿是同一原始事件（同一主体/同一入侵或泄露实例），不是「另一家公司类似出事」；\n"
-    "  2) 相对对照稿有实质进展，至少一类：\n"
-    "     - 事件进一步扩大（影响面/受害规模/停服范围明显升级，或确认此前未披露的关键事实）；\n"
-    "     - 事件有根本性扭转（恢复运营、攻击终止、官方定性、定责处罚、彻底修复关闭漏洞）；\n"
-    "     - 因该事件引发的行业/监管/多家厂商的针对性安全防御或应急响应。\n"
-    "【distinct】不同事件、不同主体，或只是主题相近——一律 distinct。硬性示例：\n"
-    "  - 同一厂商不同产品：微软 IIS ≠ 微软 Exchange；思科邮件网关 ≠ Linux NFS；\n"
-    "  - 仅共有结局词/技术词：都提 root、都提零日、都提补丁、都提勒索 → 仍可能是不同事件；\n"
-    "  - 同类漏洞战役报道（都是在野利用）但 CVE/产品不同 → distinct。\n\n"
-    "严格：多源同事件 → same_event；同类但不同主体/不同产品 → distinct；"
-    "宁可 same_event/distinct，也不要把「同类新闻」判成 followup。"
+    "  1) 与所选对照稿是同一原始事件（同一主体/同一入侵或泄露或同一产品漏洞实例）；\n"
+    "  2) 相对对照稿有实质进展：影响扩大、官方定性/定责、恢复运营、厂商针对该事件的加固/补丁响应等。\n"
+    "【distinct】不同事件、不同主体，或只是主题相近——verdict=distinct 且 matched_id 置空。硬性：\n"
+    "  - Mitel MiCollab 加固脚本 ≠ Anthropic 测出的 macOS/Linux/Rust 缺陷；\n"
+    "  - 汇丰泄露 ≠ 渣打泄露；微软 IIS ≠ 微软 Exchange；\n"
+    "  - 仅共有「漏洞/vulnerabilities/补丁/零日」等通配词 → distinct。\n\n"
+    "严格：宁可 distinct，也不要把同类新闻判成 followup；"
+    "多源同事件用 same_event，不要用 followup。"
 )
 
 
-def _parse_verdicts(raw: str, expected_ids: List[str]) -> Dict[str, str]:
+def _parse_group_verdicts(raw: str, expected_ids: List[str]) -> Dict[str, Dict[str, str]]:
+    if not raw:
+        return {}
+    text = raw.strip()
+    fence = re.search(r"```(?:json)?\s*(\[.*?\])\s*```", text, re.DOTALL)
+    if fence:
+        text = fence.group(1)
+    else:
+        m = re.search(r"(\[.*\])", text, re.DOTALL)
+        if m:
+            text = m.group(1)
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        return {}
+    if not isinstance(data, list):
+        return {}
+    allowed = {"same_event", "followup", "distinct"}
+    out: Dict[str, Dict[str, str]] = {}
+    for row in data:
+        if not isinstance(row, dict):
+            continue
+        rid = str(row.get("id") or "").strip()
+        v = str(row.get("verdict") or "").strip().lower()
+        if not rid or v not in allowed:
+            continue
+        mid = str(row.get("matched_id") or "").strip()
+        if v == "distinct":
+            mid = ""
+        reason = str(row.get("reason") or "").strip()[:160]
+        out[rid] = {"verdict": v, "matched_id": mid, "reason": reason}
+    return {i: out[i] for i in expected_ids if i in out}
+
+
+def _parse_pair_verdicts(raw: str, expected_ids: List[str]) -> Dict[str, str]:
+    """兼容旧版按 pair id 返回 verdict 字符串。"""
     if not raw:
         return {}
     text = raw.strip()
@@ -60,65 +94,188 @@ def _parse_verdicts(raw: str, expected_ids: List[str]) -> Dict[str, str]:
     return {i: out[i] for i in expected_ids if i in out}
 
 
-def resolve_relation_pairs(pairs: List[Dict[str, Any]]) -> Dict[str, str]:
+def resolve_relation_groups(groups: List[Dict[str, Any]]) -> Dict[str, Dict[str, str]]:
     """
-    pairs: [{id, new_title, new_summary, old_title, old_summary, old_link, hint?}, ...]
-    返回 {id: verdict}
+    一条新稿对多个对照稿的批量终裁。
+
+    groups: [{
+      id, new_title, new_summary, new_published,
+      candidates: [{id/link, title, summary, published, hint, score}, ...]
+    }, ...]
+
+    返回 {new_id: {verdict, matched_id, reason}}
+    解析失败的新稿不出现在结果中（调用方按 distinct 处理）。
     """
-    if not pairs:
+    if not groups:
         return {}
     from llm_utils import call_llm_with_fallback, get_llm_providers
 
     if not get_llm_providers():
         return {}
 
-    chunk = pairs[:12]
-    lines = []
+    chunk = groups[:10]
+    lines: List[str] = []
     ids: List[str] = []
-    for i, p in enumerate(chunk, 1):
-        pid = str(p.get("id") or f"p{i}")
-        ids.append(pid)
-        hint = (p.get("hint") or "").strip()
-        hint_line = f"   规则初判提示: {hint}\n" if hint else ""
-        new_pub = (p.get("new_published") or "").strip()[:19]
-        old_pub = (p.get("old_published") or "").strip()[:19]
-        new_pub_l = f"   【新稿发稿】{new_pub}\n" if new_pub else ""
-        old_pub_l = f"   【对照稿发稿】{old_pub}\n" if old_pub else ""
+    for i, g in enumerate(chunk, 1):
+        gid = str(g.get("id") or f"g{i}")
+        ids.append(gid)
+        cands = list(g.get("candidates") or [])[:8]
+        if not cands:
+            continue
+        new_pub = (g.get("new_published") or "").strip()[:19]
+        pub_l = f"   新稿发稿: {new_pub}\n" if new_pub else ""
+        cand_lines = []
+        for j, c in enumerate(cands, 1):
+            cid = str(c.get("id") or c.get("link") or f"c{j}")
+            hint = (c.get("hint") or "").strip()
+            score = c.get("score")
+            meta = []
+            if hint:
+                meta.append(f"hint={hint}")
+            if score is not None:
+                try:
+                    meta.append(f"score={float(score):.2f}")
+                except (TypeError, ValueError):
+                    pass
+            meta_s = f"（{', '.join(meta)}）" if meta else ""
+            op = (c.get("published") or "").strip()[:19]
+            op_l = f"\n      发稿: {op}" if op else ""
+            cand_lines.append(
+                f"   对照{j} id={cid}{meta_s}\n"
+                f"      标题: {(c.get('title') or '')[:140]}"
+                f"{op_l}\n"
+                f"      摘要: {(c.get('summary') or '')[:200]}"
+            )
         lines.append(
-            f"{i}. id={pid}\n"
-            f"{hint_line}"
-            f"   【候选稿】{(p.get('new_title') or '')[:140]}\n"
-            f"{new_pub_l}"
-            f"   【候选摘要】{(p.get('new_summary') or '')[:220]}\n"
-            f"   【对照稿（通常更早或已推送）】{(p.get('old_title') or '')[:140]}\n"
-            f"{old_pub_l}"
-            f"   【对照摘要】{(p.get('old_summary') or '')[:220]}"
+            f"{i}. 新稿 id={gid}\n"
+            f"   标题: {(g.get('new_title') or '')[:140]}\n"
+            f"{pub_l}"
+            f"   摘要: {(g.get('new_summary') or '')[:220]}\n"
+            + "\n".join(cand_lines)
         )
+    if not lines:
+        return {}
+
     user = (
-        "请判定每对「候选稿」相对「对照稿」的关系。\n"
-        "多源头报道同一起事件（事实点一致、无实质新进展）→ same_event；"
-        "系统会保留发稿更早的那条。\n"
-        "followup 仅当同一原始事件且有实质进展（扩大/根本扭转/因该事件的防御响应）。\n"
+        "请判定每条新稿相对对照稿列表的关系。"
+        "若同事件选 earliest 对照稿的 id 填入 matched_id；"
+        "若跟进选真正的父事件 id；若均无关则 distinct。\n"
         + "\n".join(lines)
     )
     raw = call_llm_with_fallback(
         [{"role": "user", "content": user}],
-        max_tokens=900,
+        max_tokens=1200,
         system=_SYSTEM,
     )
-    verdicts = _parse_verdicts(raw or "", ids)
+    verdicts = _parse_group_verdicts(raw or "", ids)
     if verdicts:
-        print(f"[去重] LLM 关系判定 {len(verdicts)}/{len(ids)} 对", flush=True)
-        for p in chunk:
-            pid = str(p.get("id") or "")
-            v = verdicts.get(pid)
-            if v:
-                print(
-                    f"[去重]   {v}: {(p.get('new_title') or '')[:36]} "
-                    f"← {(p.get('old_title') or '')[:28]}",
-                    flush=True,
-                )
+        print(f"[去重] LLM 组裁决 {len(verdicts)}/{len(ids)} 条新稿", flush=True)
+        for g in chunk:
+            gid = str(g.get("id") or "")
+            info = verdicts.get(gid) or {}
+            v = info.get("verdict") or ""
+            if not v:
+                continue
+            reason = info.get("reason") or ""
+            mid = info.get("matched_id") or ""
+            print(
+                f"[去重]   {v}: {(g.get('new_title') or '')[:36]} "
+                f"← matched={mid[:40] or '-'} {reason[:40]}",
+                flush=True,
+            )
     return verdicts
+
+
+def resolve_relation_pairs(pairs: List[Dict[str, Any]]) -> Dict[str, str]:
+    """
+    兼容旧接口：[{id, new_title, new_summary, old_title, old_summary, old_link, hint?}, ...]
+    返回 {id: verdict}。若多对共享同一新稿 id，会拆成组调用后展开。
+    """
+    if not pairs:
+        return {}
+
+    # 若调用方已用「新稿||对照」复合 id，仍按 pair 列表组调用更稳
+    groups_map: Dict[str, Dict[str, Any]] = {}
+    pair_index: List[tuple] = []  # (pair_id, group_id, old_link)
+    for i, p in enumerate(pairs):
+        pid = str(p.get("id") or f"p{i}")
+        old_link = str(p.get("old_link") or "").strip() or f"old{i}"
+        # 组 id：优先显式 group_id，否则用 new 标题+摘要哈希近似；单 pair 时组=pair
+        gid = str(p.get("group_id") or "").strip()
+        if not gid:
+            # 同一 new_title+new_published 归并
+            gid = (
+                f"g:{(p.get('new_title') or '')[:80]}|"
+                f"{(p.get('new_published') or '')[:19]}|"
+                f"{(p.get('new_summary') or '')[:40]}"
+            )
+        pair_index.append((pid, gid, old_link))
+        if gid not in groups_map:
+            groups_map[gid] = {
+                "id": gid,
+                "new_title": p.get("new_title") or "",
+                "new_summary": p.get("new_summary") or "",
+                "new_published": p.get("new_published") or "",
+                "candidates": [],
+            }
+        groups_map[gid]["candidates"].append(
+            {
+                "id": old_link,
+                "link": old_link,
+                "title": p.get("old_title") or "",
+                "summary": p.get("old_summary") or "",
+                "published": p.get("old_published") or "",
+                "hint": p.get("hint") or "",
+            }
+        )
+
+    # 单 pair 且 id 就是业务 id 时，让 group id = pair id，便于调用方
+    if len(pairs) == len(groups_map):
+        # 重建：每对独立一组，组 id = pair id
+        groups = []
+        for i, p in enumerate(pairs):
+            pid = str(p.get("id") or f"p{i}")
+            old_link = str(p.get("old_link") or "").strip() or f"old{i}"
+            groups.append(
+                {
+                    "id": pid,
+                    "new_title": p.get("new_title") or "",
+                    "new_summary": p.get("new_summary") or "",
+                    "new_published": p.get("new_published") or "",
+                    "candidates": [
+                        {
+                            "id": old_link,
+                            "link": old_link,
+                            "title": p.get("old_title") or "",
+                            "summary": p.get("old_summary") or "",
+                            "published": p.get("old_published") or "",
+                            "hint": p.get("hint") or "",
+                        }
+                    ],
+                }
+            )
+        gv = resolve_relation_groups(groups)
+        out: Dict[str, str] = {}
+        for pid, info in gv.items():
+            out[pid] = (info.get("verdict") or "distinct").strip().lower()
+        return out
+
+    gv = resolve_relation_groups(list(groups_map.values()))
+    out = {}
+    for pid, gid, old_link in pair_index:
+        info = gv.get(gid) or {}
+        v = (info.get("verdict") or "").strip().lower()
+        mid = (info.get("matched_id") or "").strip()
+        if not v:
+            continue
+        if v == "distinct":
+            out[pid] = "distinct"
+        elif mid and mid != old_link:
+            # 该 pair 不是被选中的对照 → 对本 pair 视为 distinct
+            out[pid] = "distinct"
+        else:
+            out[pid] = v
+    return out
 
 
 # 兼容旧名

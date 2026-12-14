@@ -212,10 +212,10 @@ def is_mega_scale_incident(title: str, summary: str = "") -> bool:
 
 def qualifies_as_major_incident(title: str, summary: str = "") -> bool:
     """
-    业务口径：重大安全事件只保留两类——
+    业务口径（规则）：重大安全事件只保留——
     ① 超级大规模 / 很大经济损失 / 跨国等；
     ② 金融与类金融领域网安事件（最重要）。
-    其余即使「出事」也降为网安新闻资讯。
+    规则未过时由 LLM 终裁（见 llm_qualify_major_incident）。
     """
     if is_financial_cyber_incident(title, summary):
         return True
@@ -224,11 +224,62 @@ def qualifies_as_major_incident(title: str, summary: str = "") -> bool:
     return False
 
 
+def major_incident_llm_enabled() -> bool:
+    return (os.getenv("MAJOR_INCIDENT_LLM", "1") or "1").strip().lower() not in (
+        "0",
+        "false",
+        "no",
+        "off",
+    )
+
+
+def llm_qualify_major_incident(title: str, summary: str = "") -> Optional[bool]:
+    """
+    规则未认定重大时，模型终裁是否仍属重大。
+    返回 True=保持重大 / False=应降级 / None=调用失败。
+    """
+    if not major_incident_llm_enabled():
+        return None
+    from llm_gate import batch_gate, row_truthy
+
+    rows = batch_gate(
+        system=(
+            "你是单位分管领导的网安参谋，判断稿件是否达到「重大安全事件」口径。"
+            "只输出 JSON 数组，不要 markdown。\n"
+            '每项: {"id":"...","major":true/false,"priority":"high|medium|low","reason":"一句中文"}\n'
+            "【major=true】须已确认网安实害，且满足其一：\n"
+            "  - 金融/银行/保险/证券/支付/交易清算，或博彩马会彩票相关实害或重大防护；\n"
+            "  - 超大规模、跨国、重大经济损失、国家级关键基础设施长时间瘫痪；\n"
+            "  - 交易/零售支付收银大面积中断（可算重大，但 priority 通常 medium）。\n"
+            "【major=false】普通企业被黑、小范围站库、传闻未证实、纯漏洞通告、日常新闻。\n"
+            "宁可降为新闻，也不要把小事件抬成重大。"
+        ),
+        items=[
+            {
+                "id": "m1",
+                "title": title or "",
+                "summary": (summary or "")[:280],
+            }
+        ],
+        user_prefix="请判定是否重大安全事件：",
+        max_items=1,
+        max_tokens=200,
+    )
+    row = rows.get("m1")
+    if not row:
+        return None
+    return row_truthy(row, "major")
+
+
 def demote_non_qualifying_major(cat: str, title: str, summary: str = "") -> Tuple[str, Optional[str]]:
-    """若被标成重大但不达口径 → 降为网安新闻；返回 (类别, 优先级或 None)。"""
+    """若被标成重大但不达口径 → 降为网安新闻；规则未过时交 LLM 终裁。"""
     if cat != "重大安全事件":
         return cat, None
     if qualifies_as_major_incident(title, summary):
+        return cat, major_incident_priority(title, summary)
+    llm = llm_qualify_major_incident(title, summary)
+    if llm is True:
+        print(f"[分类] LLM认定重大: {(title or '')[:40]}", flush=True)
         return cat, major_incident_priority(title, summary)
     return "网安新闻资讯", None
 

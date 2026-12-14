@@ -1,12 +1,13 @@
 """
 漏洞信息推送收紧：仍分类/入库，企微推送前再过滤。
 
-放行条件（满足其一即可）：
-  A. 命中金融信息系统常用组件/软件白名单（如 PHP、Spring、Nginx…）
-  B. 命中大规模 / 高危利用信号（CVSS 高危、RCE、在野利用等）
+放行条件：
+  1) 规则命中：常用组件白名单 或 高危/在野/大规模信号 → 直接推
+  2) 规则未命中 → LLM 终裁（是否金融常用栈 / 高危在野 / 值得值班关注）
 
 可用环境变量覆盖：
   VULN_PUSH_FILTER=0          — 关闭过滤（全部漏洞照推）
+  VULN_PUSH_LLM=0             — 关闭模型终裁（仅规则）
   VULN_COMPONENT_WHITELIST    — 逗号分隔，追加到默认组件词
   VULN_SEVERITY_EXTRA         — 逗号分隔，追加到默认高危词
 """
@@ -194,11 +195,17 @@ def vuln_push_filter_enabled() -> bool:
     return not _env_flag_off("VULN_PUSH_FILTER")
 
 
-def should_push_vulnerability(title: str, summary: str = "") -> Tuple[bool, str]:
-    """
-    返回 (是否推送, 原因说明)。
-    非漏洞条目请勿调用。
-    """
+def vuln_push_llm_enabled() -> bool:
+    return (os.getenv("VULN_PUSH_LLM", "1") or "1").strip().lower() not in (
+        "0",
+        "false",
+        "no",
+        "off",
+    )
+
+
+def should_push_vulnerability_rule(title: str, summary: str = "") -> Tuple[bool, str]:
+    """仅规则判定。"""
     if not vuln_push_filter_enabled():
         return True, "过滤关闭"
     blob = f"{title or ''}\n{summary or ''}"
@@ -211,12 +218,75 @@ def should_push_vulnerability(title: str, summary: str = "") -> Tuple[bool, str]
     return False, "未命中金融常用组件且无大规模/高危信号"
 
 
+def should_push_vulnerability(title: str, summary: str = "") -> Tuple[bool, str]:
+    """
+    返回 (是否推送, 原因说明)。单条：规则优先，未命中可 LLM（批量场景请用 filter_*）。
+    非漏洞条目请勿调用。
+    """
+    ok, reason = should_push_vulnerability_rule(title, summary)
+    if ok or not vuln_push_llm_enabled():
+        return ok, reason
+    boosted = vuln_llm_push_batch(
+        [{"link": title, "title": title, "summary": summary}]
+    )
+    if title in boosted:
+        return True, boosted[title]
+    return False, reason
+
+
+def vuln_llm_push_batch(items: Sequence[dict]) -> dict:
+    """
+    对规则未放行的漏洞稿做 LLM 终裁。
+    返回 {link: reason} 应推送者。
+    """
+    if not vuln_push_llm_enabled() or not items:
+        return {}
+    from llm_gate import batch_gate, row_truthy
+
+    payload = []
+    for it in items:
+        lk = (it.get("link") or "").strip() or str(id(it))
+        payload.append(
+            {
+                "id": lk,
+                "title": it.get("title") or "",
+                "summary": (it.get("summary") or "")[:220],
+            }
+        )
+    system = (
+        "你是金融单位网安值班编辑，判断漏洞稿是否值得推到企业微信。"
+        "只输出 JSON 数组，不要 markdown。\n"
+        '每项: {"id":"...","push":true/false,"reason":"一句中文"}\n'
+        "【push=true】满足其一即可：\n"
+        "  - 金融/政务常见技术栈或基础设施（Web/中间件/数据库/OS/VPN/身份/容器等）；\n"
+        "  - 高危：RCE、未授权、认证绕过、在野利用、CVSS 高危、蠕虫/供应链；\n"
+        "  - 明确影响广泛或单位很可能用到的组件。\n"
+        "【push=false】小众插件、游戏/消费 App、纯学术 PoC、无利用且组件无关痛痒。\n"
+        "宁可少推，也不要漏掉在野/RCE/常用栈。"
+    )
+    rows = batch_gate(
+        system=system,
+        items=payload,
+        user_prefix="请判定下列漏洞是否推企微：",
+    )
+    out = {}
+    for it in payload:
+        rid = it["id"]
+        row = rows.get(rid)
+        if row_truthy(row, "push"):
+            reason = str((row or {}).get("reason") or "").strip()[:80]
+            out[rid] = f"LLM放行:{reason or '值得值班关注'}"
+    if out:
+        print(f"[漏洞过滤] LLM 放行 {len(out)}/{len(payload)} 条", flush=True)
+    return out
+
+
 def filter_timed_items_for_vuln_push(
     items: Sequence[dict],
 ) -> Tuple[List[dict], List[dict]]:
     """
     对定时档条目分流：keep 推送；skip 为漏洞但不值得推。
-    非「漏洞信息」一律 keep。
+    非「漏洞信息」一律 keep。规则未过 → LLM 终裁可放行。
     """
     keep: List[dict] = []
     skip: List[dict] = []
@@ -224,9 +294,31 @@ def filter_timed_items_for_vuln_push(
         if (it.get("category") or "") != "漏洞信息":
             keep.append(it)
             continue
-        ok, reason = should_push_vulnerability(it.get("title") or "", it.get("summary") or "")
+        ok, reason = should_push_vulnerability_rule(
+            it.get("title") or "", it.get("summary") or ""
+        )
         if ok:
             keep.append(it)
         else:
             skip.append({**it, "_vuln_skip_reason": reason})
+
+    if skip and vuln_push_llm_enabled():
+        try:
+            boosted = vuln_llm_push_batch(skip)
+        except Exception as e:
+            print(f"[漏洞过滤] LLM 终裁失败: {e}", flush=True)
+            boosted = {}
+        if boosted:
+            still: List[dict] = []
+            for it in skip:
+                lk = (it.get("link") or "").strip() or str(id(it))
+                if lk in boosted:
+                    keep.append({**it, "_vuln_skip_reason": "", "_vuln_llm": boosted[lk]})
+                    print(
+                        f"[漏洞过滤] LLM放行: {(it.get('title') or '')[:48]}",
+                        flush=True,
+                    )
+                else:
+                    still.append(it)
+            skip = still
     return keep, skip

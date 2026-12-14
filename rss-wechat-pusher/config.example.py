@@ -129,6 +129,12 @@ except json.JSONDecodeError:
 if not LLM_IOC_MODELS:
     LLM_IOC_MODELS = ["qwen-plus"]
 
+# 跨源去重 / 跟进：规则召回 Top-K + LLM 终裁（same_event|followup|distinct）
+# STORY_DEDUP_LLM=0 关闭模型终裁（仅规则快路径：同题/高置信中文转载）
+# STORY_DEDUP_LLM_TOPK=5          每条新稿最多对照几条旧稿
+# STORY_DEDUP_RECALL_SIM=0.35     召回相似度下限（宁多送模型）
+# STORY_DEDUP_RULE_REPOST_SIM=0.82  中文改写转载规则快路径阈值
+
 # 纯英文标题自动翻译为中文（需配置 LLM）
 # 勿使用「数学专用」等不适配 NLP 的模型名做翻译，易拒答或重复输出
 TRANSLATE_ENABLED = True
@@ -185,7 +191,12 @@ VULN_PUSH_FILTER = os.getenv("VULN_PUSH_FILTER", "1").strip().lower() not in (
 
 # 新闻/赛事/AI 四类：默认仅进每日 PDF；国家重点、重大AI、全国/顶级赛、重点赛道才发企微
 # SOFT_CATEGORY_FILTER=0 关闭；SOFT_PUSH_EXTRA_KEYWORDS 逗号追加放行词
-# 重点赛道（全球银行/金融 + 全球博彩/马会 + 安全事件/举措）→ 命中必须企微：
+# 重点赛道（金融/交易/马会/博彩福彩；全球银行/博彩第一优先级可 LLM 抬升）→ 命中必须企微：
+# WATCHLIST_LLM=0 可关闭模型抬升
+# 推送门闩 LLM 终裁（规则粗筛后）：
+#   VULN_PUSH_LLM=0          关闭漏洞推送模型终裁
+#   MAJOR_INCIDENT_LLM=0     关闭重大事件口径模型终裁
+#   SOFT_PUSH_LLM=0          关闭软类例外（国家/AI/赛事）模型终裁
 # WATCHLIST_FILTER=0 关闭；WATCHLIST_GLOBAL=0 退回仅港内地；WATCHLIST_EXTRA_KEYWORDS 追加
 SOFT_CATEGORY_FILTER = os.getenv("SOFT_CATEGORY_FILTER", "1").strip().lower() not in (
     "0",

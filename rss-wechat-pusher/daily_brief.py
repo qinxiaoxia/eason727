@@ -443,19 +443,20 @@ def _enrich_articles_for_brief(
 _BRIEF_SYSTEM = (
     "你是面向单位分管领导的网络安全情报参谋（不是标题搬运工）。"
     "根据资讯列表输出 JSON（不要 markdown 围栏）：\n"
-    '{"overview":"120-200字态势总览","finance_outlook":"150-280字金融·类金融网安态势",'
+    '{"overview":"120-200字态势总览","finance_outlook":"150-280字金融·交易·博彩网安态势",'
     '"bullets":["要点1"],"watch":["需关注1"],'
-    '"followups":[{"parent":"原事件","update":"进展"}]}\n'
+    '"followups":[{"parent":"须填写真实原事件标题","update":"须填写真实进展标题"}]}\n'
     "【overview】先判断整体温度（平静/偏紧/多发），再点出 1～2 个主线（如勒索蔓延、供应链、监管加压），"
     "最后点到对本单位值班的含义；禁止只写「共收录N条」。\n"
-    "【finance_outlook】专门写港/内地银行保险证券支付、马会/博彩福彩等「金融·类金融」网安态势：\n"
-    "  - 有相关条目：归纳攻击面（勒索/泄露/供应链/欺诈/核心系统中断）、地域与机构类型、是否出现跟进升级；"
+    "【finance_outlook】写「金融 / 交易 / 马会 / 博彩福彩」网安态势（全球银行/博彩为第一优先级）：\n"
+    "  - 有相关条目：归纳攻击面（勒索/泄露/供应链/欺诈/核心系统或交易中断）、地域与机构类型、是否跟进升级；"
     "    用「态势判断 + 依据事件（点名机构/类型，勿堆砌标题）+ 值班启示」三段式，要透彻、可汇报；\n"
-    "  - 无相关条目：明确写「本期未见金融·类金融实害公开信息」，并补一句外围风险（如通用勒索/供应链是否可能外溢），勿编造事故。\n"
+    "  - 交易/零售品牌遭勒索影响收银或交易，可写入，但须标明属「交易」而非银行；\n"
+    "  - 无相关条目：明确写「本期未见金融/交易/博彩实害公开信息」，并补一句外围风险，勿编造事故。\n"
     "【bullets】5到8条。硬性：【重点关注】必须写入；【事件跟进】须写明系此前事件后续；"
-    "其次实害、金融支付保险、监管、高危漏洞。每条用完整中文句，点出「谁+发生了什么+为何要紧」，禁止整句照抄英文标题。\n"
+    "其次实害、金融支付保险、交易中断、监管、高危漏洞。每条用完整中文句，点出「谁+发生了什么+为何要紧」，禁止整句照抄英文标题。\n"
     "【watch】0到3条，写仍未闭合、需盯防的线索。\n"
-    "【followups】0到5条，仅确有实质进展者。\n"
+    "【followups】0到5条，仅确有实质进展者；parent/update 必须是列表里真实标题，禁止填「原事件」「进展」等占位词。\n"
     "全文中文；CVE/产品名可英文。严禁编造列表中没有的事实。"
 )
 
@@ -481,14 +482,30 @@ def _parse_brief_json(raw: str) -> Optional[Dict[str, Any]]:
     finance_outlook = (data.get("finance_outlook") or "").strip()
     bullets = [str(x).strip() for x in (data.get("bullets") or []) if str(x).strip()][:8]
     watch = [str(x).strip() for x in (data.get("watch") or []) if str(x).strip()][:3]
+    _fu_bad = frozenset(
+        {
+            "原事件",
+            "进展",
+            "今日进展",
+            "update",
+            "parent",
+            "须填写真实原事件标题",
+            "须填写真实进展标题",
+        }
+    )
     followups: List[Dict[str, str]] = []
     for row in data.get("followups") or []:
         if not isinstance(row, dict):
             continue
         parent = str(row.get("parent") or "").strip()
         update = str(row.get("update") or "").strip()
-        if parent and update:
-            followups.append({"parent": parent, "update": update})
+        if not parent or not update:
+            continue
+        if parent in _fu_bad or update in _fu_bad:
+            continue
+        if len(parent) < 8 or len(update) < 8:
+            continue
+        followups.append({"parent": parent, "update": update})
         if len(followups) >= 5:
             break
     if not overview and not bullets and not finance_outlook:
@@ -560,7 +577,7 @@ def _fallback_brief(label: str, articles: List[Dict[str, Any]]) -> Dict[str, Any
     finance = (
         f"{label} 重点赛道相关公开信息约 {wl_n} 条；其余以通用网安资讯为主。"
         if wl_n
-        else f"{label} 未见明显金融·类金融实害公开信息，外围仍需关注勒索与供应链风险外溢。"
+        else f"{label} 未见明显金融/交易/博彩实害公开信息，外围仍需关注勒索与供应链风险外溢。"
     )
     return {
         "overview": f"{label} 共收录 {len(articles)} 条（{'、'.join(parts[:6])}）。",
@@ -631,7 +648,7 @@ def _llm_period_brief(
     user = (
         f"周期：{label}（{period_hint}）\n"
         f"共 {len(articles)} 条；下列优先摘录 {min(60, len(articles))} 条。\n"
-        f"其中【重点关注】（金融/马会/博彩福彩+安全）{len(finance_lines)} 条，"
+        f"其中【重点关注】（金融/交易/马会/博彩福彩+安全）{len(finance_lines)} 条，"
         f"写 finance_outlook 时务必吃透这些条目"
         + ("；若为 0 条也要按规则写「未见实害」判断。\n" if not finance_lines else "。\n")
         + "【重点关注】必须进 bullets；【事件跟进】须写明系此前后续并填 followups。\n\n"
@@ -1029,19 +1046,15 @@ def build_pdf_bytes(
         lab = labels[sec_n - 1] if sec_n <= len(labels) else str(sec_n)
         return f"{lab}、{title}"
 
-    # 重点赛道块（港/内地金融、马会、博彩福彩）
+    # 重点赛道块（金融 / 交易 / 马会 / 博彩福彩；银行/博彩可 LLM 抬升）
     try:
-        from watchlist import is_watchlist_hit
+        from watchlist import partition_watchlist
 
-        watch_arts = [
-            a
-            for a in articles
-            if is_watchlist_hit(a.get("title") or "", a.get("summary") or "")
-        ]
+        watch_arts, _ = partition_watchlist(articles)
     except Exception:
         watch_arts = []
     if watch_arts:
-        story.append(p(_next_sec("重点关注（金融 / 马会 / 博彩福彩）"), h_s))
+        story.append(p(_next_sec("重点关注（金融 / 交易 / 马会 / 博彩福彩）"), h_s))
         for i, a in enumerate(watch_arts[:12], 1):
             cat = (a.get("category") or "").strip()
             prefix = f"{i}. [{cat}] " if cat else f"{i}. "
@@ -1055,90 +1068,151 @@ def build_pdf_bytes(
             )
         story.append(Spacer(1, 4))
 
-    # 事件跟进：规则挂靠 + LLM followups（标题可点，规则同条目一览）
+    # 事件跟进：统一结构「今日进展 → 原事件」，标题尽量可点；丢弃无链/占位乱条目
+    def _resolve_art_by_title(title: str, pool: List[Dict[str, Any]]) -> Dict[str, Any]:
+        t = (title or "").strip()
+        if not t:
+            return {}
+        tn = re.sub(r"\s+", "", t).lower()
+        best = None
+        best_score = 0.0
+        for a in pool:
+            at = (a.get("title") or a.get("title_orig") or "").strip()
+            if not at:
+                continue
+            an = re.sub(r"\s+", "", at).lower()
+            if tn == an or tn in an or an in tn:
+                return dict(a)
+            # 短前缀重合
+            score = 0.0
+            for n in (12, 16, 20, 24):
+                if len(tn) >= n and len(an) >= n and tn[:n] == an[:n]:
+                    score = max(score, n / 24.0)
+            if score > best_score:
+                best_score = score
+                best = a
+        return dict(best) if best and best_score >= 0.5 else {}
+
+    def _enrich_art(base: Dict[str, Any], title_fallback: str = "") -> Dict[str, Any]:
+        art = dict(base or {})
+        title = (art.get("title") or title_fallback or "").strip()
+        if not art.get("title"):
+            art["title"] = title
+        link = (art.get("link") or "").strip()
+        if link and not art.get("summary_url"):
+            for a in articles:
+                if (a.get("link") or "") == link:
+                    art["summary_url"] = a.get("summary_url") or ""
+                    art["is_english"] = bool(a.get("is_english"))
+                    art["title_orig"] = a.get("title_orig") or a.get("title") or title
+                    break
+            if not art.get("summary_url"):
+                art["summary_url"] = _lookup_existing_summary_url(link, "") or ""
+        return art
+
     fu_groups = list(followup_groups or [])
     llm_fus = list(brief.get("followups") or [])
-    if fu_groups or llm_fus:
-        story.append(p(_next_sec("事件跟进（进展 / 改进措施）"), h_s))
-        shown = 0
-        for g in fu_groups[:6]:
-            pt = (g.get("parent_title") or "").strip() or "（原事件）"
-            parent_art = {
-                "title": pt,
-                "link": (g.get("parent_link") or "").strip(),
-                "summary_url": "",
-                "is_english": False,
-            }
-            # 若父链在当日列表中，复用其摘要链/外文标记
-            pl = parent_art["link"]
-            if pl:
-                for a in articles:
-                    if (a.get("link") or "") == pl:
-                        parent_art["summary_url"] = a.get("summary_url") or ""
-                        parent_art["is_english"] = bool(a.get("is_english"))
-                        parent_art["title_orig"] = a.get("title_orig") or a.get("title") or pt
-                        break
-                if not parent_art["summary_url"]:
-                    parent_art["summary_url"] = _lookup_existing_summary_url(pl, "") or ""
-            story.append(
-                p_linked_title(pt, _title_href(parent_art), bullet_s, prefix="原事件：")
+    # 把 LLM followups 并成与规则组相同结构（解析出链接），避免文末纯文本乱块
+    pool_for_resolve = list(articles)
+    for g in fu_groups:
+        for u in g.get("updates") or []:
+            if u not in pool_for_resolve:
+                pool_for_resolve.append(u)
+    merged_rows: List[Dict[str, Any]] = []
+    seen_update_keys = set()
+    for g in fu_groups:
+        pt = (g.get("parent_title") or "").strip()
+        pl = (g.get("parent_link") or "").strip()
+        parent_art = _enrich_art(
+            {"title": pt, "link": pl, "summary_url": "", "is_english": False}, pt
+        )
+        if pl:
+            for a in articles:
+                if (a.get("link") or "") == pl:
+                    parent_art = _enrich_art(a, pt)
+                    break
+        for u in (g.get("updates") or [])[:3]:
+            ut = (u.get("title") or "").strip()
+            if not ut:
+                continue
+            uk = (u.get("link") or ut)[:180]
+            if uk in seen_update_keys:
+                continue
+            seen_update_keys.add(uk)
+            u_art = _enrich_art(u, ut)
+            href_u = _title_href(u_art)
+            href_p = _title_href(parent_art)
+            # 进展与父事件都无链接则跳过，避免文末「有字无链」
+            if not href_u and not href_p:
+                continue
+            merged_rows.append(
+                {"update_art": u_art, "update_title": ut, "parent_art": parent_art, "parent_title": pt or "（未匹配到原事件）"}
             )
-            for u in (g.get("updates") or [])[:3]:
-                ut = (u.get("title") or "").strip()
-                if not ut:
-                    continue
-                # 跟进稿对齐当日已 enrich 的条目（摘要链 / 外文标记）
-                ul = (u.get("link") or "").strip()
-                u_art = dict(u)
-                if ul:
-                    for a in articles:
-                        if (a.get("link") or "") == ul:
-                            u_art["summary_url"] = a.get("summary_url") or u_art.get("summary_url") or ""
-                            u_art["is_english"] = bool(a.get("is_english"))
-                            u_art["title_orig"] = a.get("title_orig") or u_art.get("title") or ut
-                            break
-                story.append(
-                    p_linked_title(
-                        ut,
-                        _title_href(u_art),
-                        small_s,
-                        prefix="　· 今日进展：",
-                    )
+    for row in llm_fus[:5]:
+        parent = (row.get("parent") or "").strip()
+        update = (row.get("update") or "").strip()
+        if not parent or not update:
+            continue
+        if parent in ("原事件", "进展") or update in ("原事件", "进展"):
+            continue
+        if any(parent[:16] in ((g.get("parent_title") or "")[:24]) for g in fu_groups):
+            continue
+        u_art = _resolve_art_by_title(update, pool_for_resolve) or {"title": update}
+        p_art = _resolve_art_by_title(parent, pool_for_resolve) or {"title": parent}
+        u_art = _enrich_art(u_art, update)
+        p_art = _enrich_art(p_art, parent)
+        uk = (u_art.get("link") or update)[:180]
+        if uk in seen_update_keys:
+            continue
+        href_u = _title_href(u_art)
+        href_p = _title_href(p_art)
+        if not href_u and not href_p:
+            continue
+        seen_update_keys.add(uk)
+        merged_rows.append(
+            {
+                "update_art": u_art,
+                "update_title": (u_art.get("title") or update).strip(),
+                "parent_art": p_art,
+                "parent_title": (p_art.get("title") or parent).strip(),
+            }
+        )
+
+    if merged_rows:
+        story.append(p(_next_sec("事件跟进（进展 / 改进措施）"), h_s))
+        for row in merged_rows[:8]:
+            ut = row["update_title"]
+            pt = row["parent_title"]
+            story.append(
+                p_linked_title(
+                    ut,
+                    _title_href(row["update_art"]),
+                    bullet_s,
+                    prefix="· 今日进展：",
                 )
-                shown += 1
-        for row in llm_fus[:5]:
-            parent = (row.get("parent") or "").strip()
-            update = (row.get("update") or "").strip()
-            if not parent or not update:
-                continue
-            # 避免与规则块完全重复
-            if any(parent[:16] in ((g.get("parent_title") or "")[:24]) for g in fu_groups):
-                continue
-            story.append(p(f"原事件：{parent}", bullet_s))
-            story.append(p(f"　· {update}", small_s))
-            shown += 1
-        if shown == 0 and not fu_groups:
-            for i, row in enumerate(llm_fus[:5], 1):
-                story.append(
-                    p(
-                        f"{i}. {(row.get('parent') or '')} → {(row.get('update') or '')}",
-                        bullet_s,
-                    )
+            )
+            story.append(
+                p_linked_title(
+                    pt,
+                    _title_href(row["parent_art"]),
+                    small_s,
+                    prefix="　原事件：",
                 )
+            )
         story.append(Spacer(1, 4))
 
     story.append(p(_next_sec("态势总览"), h_s))
     story.append(p(brief.get("overview") or "（无）", body_s))
 
-    # 金融·类金融态势（领导汇报重点）
+    # 金融/交易/博彩态势（领导汇报重点）
     fin = (brief.get("finance_outlook") or "").strip()
-    story.append(p(_next_sec("金融·类金融网络安全态势"), h_s))
+    story.append(p(_next_sec("金融·交易·博彩网络安全态势"), h_s))
     if fin:
         story.append(p(fin, body_s))
     else:
         story.append(
             p(
-                "本期未见可归纳的金融·类金融实害公开信息；请结合重点关注条目与外围勒索/供应链风险研判。",
+                "本期未见可归纳的金融/交易/博彩实害公开信息；请结合重点关注条目与外围勒索/供应链风险研判。",
                 body_s,
             )
         )

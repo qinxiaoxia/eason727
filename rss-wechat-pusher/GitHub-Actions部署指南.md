@@ -105,6 +105,13 @@ FreeBuf 会对部分**云主机出口 IP**返回 `405 Not Allowed`。脚本已�
 | `VULN_PUSH_FILTER` | 可选，`0` 关闭漏洞推送收紧（默认开启：常用组件或高危/大规模才推） |
 | `VULN_COMPONENT_WHITELIST` | 可选，逗号追加组件词，如 `php,spring,某核心系统` |
 | `LLM_MODEL` | 单模型时用，如 `qwen-plus`（与 `LLM_MODELS_JSON` 二选一即可；都配时优先 JSON 列表） |
+| `STORY_DEDUP_LLM` | 可选，`0` 关闭跨源去重/跟进的 LLM 终裁（默认开；规则只做召回+同题/转载快路径） |
+| `STORY_DEDUP_LLM_TOPK` | 可选，每条新稿对照旧稿数，默认 `5` |
+| `STORY_DEDUP_RECALL_SIM` | 可选，召回相似度下限，默认 `0.35`（宁多送模型） |
+| `WATCHLIST_LLM` | 可选，`0` 关闭「全球银行/博彩」模型抬升（默认开；规则未命中时补判） |
+| `VULN_PUSH_LLM` | 可选，`0` 关闭漏洞推送模型终裁（默认开） |
+| `MAJOR_INCIDENT_LLM` | 可选，`0` 关闭重大事件口径模型终裁（默认开） |
+| `SOFT_PUSH_LLM` | 可选，`0` 关闭软类例外（国家/AI/赛事）模型终裁（默认开） |
 | `WEWE_RSS_URL` | 你的 WeWe RSS 地址，如 `https://eason727.zeabur.app` |
 | `FREEBUF_RSS_MIRROR` | 可选。FreeBuf 官方 feed 在 Actions 上 405 时，填镜像 RSS 全文 URL |
 
@@ -158,7 +165,7 @@ python main.py --daily-brief-only [--date 2026-03-20] [--no-notify]
 | 文件 | 名称 | 作用 |
 |------|------|------|
 | `rss-push.yml` | **RSS Push** | 轮巡（北京 **6、8、12、14、18** 整点，跳过 10:00/16:00）→ 实时两类 |
-| `rss-push-timed.yml` | **RSS Push Timed** | 北京 **9:30 / 15:30** 等 → 定时汇总；先跑蚁景/Skylance 本地 RSS，再分类推送；**重点赛道**抬升；跨源去重（指纹+灰区 LLM，`STORY_DEDUP_LLM`）；跟进稿标【跟进】并在日报「事件跟进」挂靠（**非官方源请自行评估合规**） |
+| `rss-push-timed.yml` | **RSS Push Timed** | 北京 **9:30 / 15:30** 等 → 定时汇总；先跑蚁景/Skylance 本地 RSS，再分类推送；**重点赛道**抬升；跨源去重（**规则召回 Top-K + LLM 终裁**，`STORY_DEDUP_LLM`/`TOPK`/`RECALL_SIM`）；跟进稿标【跟进】并在日报「事件跟进」挂靠（**非官方源请自行评估合规**） |
 
 > 为何拆成两个？职责分离；**定时触发不依赖 GitHub `schedule`**，由 Zeabur `zeabur-cron-trigger` 按北京时间 `workflow_dispatch` 触发（见第四步）。
 
