@@ -77,6 +77,7 @@ FEEDS = (
         ("https://www.databreaches.net/feed/", "rss"),
         # —— 国内综合 ——
         ("https://www.secrss.com/rss", "rss"),
+        ("https://www.hkcert.org/rss", "rss"),  # 香港电脑保安事故协调中心
         # FreeBuf：Actions 易 405，可设 FREEBUF_RSS_MIRROR 或改走 SupSub
         ("https://www.freebuf.com/feed/", "rss"),
         # 微步在线 / CNCERT：无公开标准 RSS → 请在 SupSub 订对应公众号或看官网栏目

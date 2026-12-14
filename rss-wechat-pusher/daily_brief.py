@@ -218,6 +218,7 @@ _CN_HOST_HINTS = (
     "cac.gov.cn",
     "miit.gov.cn",
     "cert.org.cn",
+    "hkcert.org",
     "yijinglab",
     "aqniu.com",
     "ithome.com",
