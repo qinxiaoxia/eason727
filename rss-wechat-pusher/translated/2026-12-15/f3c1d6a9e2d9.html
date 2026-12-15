@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>StormBamboo 利用尼泊尔灾情对藏族人实施网络钓鱼</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>StormBamboo 利用尼泊尔灾情对藏族人实施网络钓鱼</h1>
+<p class="meta">时间：2026-12-15 04:49<br/>来源：darkreading.com网站<br/>原文：<a href="https://www.darkreading.com/cyberattacks-data-breaches/stormbamboo-nepali-disaster-phish-tibetans">https://www.darkreading.com/cyberattacks-data-breaches/stormbamboo-nepali-disaster-phish-tibetans</a></p>
+<h2>中文摘要</h2>
+<p>根据网络安全公司Volexity的研究，一个代号为StormBamboo（也称Evasive Panda、Daggerfly或Bronze Highland）的中国国家级APT组织，利用2026年8月尼泊尔和西藏发生的严重洪灾作为诱饵，对藏族群体发动了鱼叉式网络钓鱼攻击。该组织通过伪装成尼泊尔政府邮箱发送邮件，声称紧急请求协助核实伤亡人员信息，从而诱导目标点击恶意链接。这些链接会下载一个名为HEADACHE的自定义加载器，最终部署名为SLIVER的远程控制后门程序。值得注意的是，SLIVER是一款开源红队框架，其被StormBamboo用于真实攻击尚属首次记录。除了此次针对灾难事件的攻击，StormBamboo在过去数月中还使用了多种受 comprometida 的印度、台湾等国家机构的基础设施进行其他钓鱼活动。该公司建议通过邮件监控和YARA规则扫描来检测此类攻击，并强调防御的关键在于阻止初始钓鱼邮件到达用户。</p>
+<h2>要点</h2>
+<ul>
+<li>StormBamboo APT组织利用尼泊尔-西藏洪水事件，向藏族组织发送伪造的求助邮件进行鱼叉式钓鱼。</li>
+<li>攻击邮件包含恶意链接，下载并执行HEADACHE加载器，最终植入SLIVER远程控制后门，该后门为开源工具且被用于真实攻击尚属首次。</li>
+<li>该组织长期针对中国政府认定的“五毒”群体（包括藏独倡导者、维吾尔人等）开展数字渗透活动超过十年。</li>
+<li>StormBamboo擅长利用已 compromised 的政府网站和邮箱作为可信渠道，以提高攻击成功率并进行长期攻击。</li>
+<li>防御建议包括：邮件过滤、启用邮箱审计、部署EDR解决方案以及限制从用户文件夹运行可执行文件</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

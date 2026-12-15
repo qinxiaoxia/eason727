@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>官方 Zotero MCP 服务器版本遭劫持，用于分发 Windows 和 macOS 恶意软件</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>官方 Zotero MCP 服务器版本遭劫持，用于分发 Windows 和 macOS 恶意软件</h1>
+<p class="meta">时间：2026-12-14 21:16<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/official-zotero-mcp-server-release.html">https://thehackernews.com/2026/12/official-zotero-mcp-server-release.html</a></p>
+<h2>中文摘要</h2>
+<p>2026年12月10日，一个针对开源项目zotero-mcp-server的软件供应链攻击被发现。该Python包用于连接AI助手与文献管理工具Zotero，每周下载量超过10,000次。攻击者利用被盗的维护者GitHub凭证，在其官方发布流程中推送了包含恶意加载器的v0.18.1版本，以感染Windows和macOS系统。此恶意版本已被PyPI仓库下架，安全版本为v0.18.0。安装该包本身不会触发攻击，只有当用户通过合法命令（如“zotero-mcp serve”）启动时，加载器才会从远程服务器下载并执行原生恶意软件。在macOS上，它会解压并运行名为MyApp.app的二进制文件，该文件可从攻击者控制的域名下载并执行AppleScript，同时清除macOS Gatekeeper保护。在Windows上，加载器会解码并执行一个中间二进制文件来完成最终载荷的部署。该攻击策略能绕过自动化沙箱检测。</p>
+<h2>要点</h2>
+<ul>
+<li>威胁行为者利用被盗的GitHub凭证，向Python包zotero-mcp-server推送了包含恶意加载器的v0.18.1版本。</li>
+<li>该恶意软件仅在用户执行特定合法命令（如“zotero-mcp serve”）时激活，并针对Windows和macOS进行投放。</li>
+<li>macOS上的dropper会解压并安装一个名为MyApp.app的Mach-O二进制文件，用于下载和执行任意AppleScript。</li>
+<li>攻击者通过删除macOS的“quarantine”属性来规避Gatekeeper的安全限制。</li>
+<li>该漏洞已导致恶意版本被PyPI下架，受影响用户应立即升级至v0.18.0或更早的安全版本。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
