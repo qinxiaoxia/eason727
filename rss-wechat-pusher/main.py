@@ -894,10 +894,11 @@ def _entry_plain_text(entry) -> str:
     return max(plains, key=len)
 
 
-def _is_junk_web_text(text: str, title: str = "") -> bool:
+def _is_junk_web_text(text: str, title: str = "", *, for_llm_summary: bool = False) -> bool:
     """
     判断是否为 Cookie 墙 / 验证码页 / 反爬挑战页等无效正文。
-    标题里的关键词若几乎不出现在正文里，也视为抓错页。
+    对抓取页：英文标题关键词若几乎不出现在正文里，也视为抓错页。
+    对 LLM 中文摘要：禁止用「英标题词未出现」误杀（纯中文摘要是正常的）。
     """
     t = (text or "").strip()
     if len(t) < 40:
@@ -913,12 +914,21 @@ def _is_junk_web_text(text: str, title: str = "") -> bool:
         if ("必要" in t or "consent" in low) and "cookie" in low:
             return True
 
+    # LLM 已生成的中文摘要：只看 Cookie/验证码特征，不再要求英标题词回现
+    if for_llm_summary:
+        return False
+    cjk_n = len(re.findall(r"[\u4e00-\u9fff]", t))
+    if cjk_n >= 24 and cjk_n / max(len(t), 1) >= 0.35:
+        # 正文以中文为主（译稿/摘要），跳过英标题关键词校验
+        return False
+
     # 英文标题关键词应在正文出现；否则多半抓到了外壳页
     words = re.findall(r"[A-Za-z]{4,}", title or "")
     # 去掉过于通用的词
     stop = {
         "that", "this", "with", "from", "your", "have", "will", "been",
         "were", "they", "their", "about", "into", "also", "more", "than",
+        "over", "unit", "into", "after", "before", "under",
     }
     words = [w for w in words if w.lower() not in stop]
     if len(words) >= 3:
@@ -1665,12 +1675,12 @@ li{{margin:6px 0}}
 """
 
 
-def _summary_html_looks_junk(html: str, title: str = "") -> bool:
+def _summary_html_looks_junk(html: str, title: str = "", *, for_llm_summary: bool = False) -> bool:
     """已生成的摘要页若在讲 Cookie/验证码，视为脏缓存需重做。"""
     if not html or len(html) < 40:
         return True
-    plain = _html_to_plain(html)
-    if _is_junk_web_text(plain, title):
+    plain = _html_to_plain(html) if "<" in (html or "") else (html or "")
+    if _is_junk_web_text(plain, title, for_llm_summary=for_llm_summary):
         return True
     if ("Cookie" in plain or "cookie" in plain) and (
         "必要" in plain or "非必要" in plain or "同意" in plain
@@ -1756,7 +1766,10 @@ def _ensure_chinese_body_summary(item: dict, display_title: str) -> str:
             print(f"[摘要] LLM 与兜底均失败: {title[:40]}", flush=True)
             return ""
     summary, bullets = parsed
-    if _is_junk_web_text(summary, title) or _summary_html_looks_junk(summary, title):
+    # 中文摘要用宽松 junk 检测，避免「英标题词未回现」误杀译稿
+    if _is_junk_web_text(summary, title, for_llm_summary=True) or _summary_html_looks_junk(
+        summary, title, for_llm_summary=True
+    ):
         print(f"[摘要] LLM 仍输出 Cookie/无效内容，丢弃: {title[:40]}", flush=True)
         return ""
     feed_url = item.get("source_url") or ""
