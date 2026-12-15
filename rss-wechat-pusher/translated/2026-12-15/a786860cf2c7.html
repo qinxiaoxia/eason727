@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Vigilo: CERT-EU’s open-source AI agents pentest your apps and prove what they find</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Vigilo: CERT-EU’s open-source AI agents pentest your apps and prove what they find</h1>
+<p class="meta">时间：2026-12-15 14:30<br/>来源：helpnetsecurity.com网站<br/>原文：<a href="https://www.helpnetsecurity.com/2026/12/15/vigilo-open-source-ai-penetration-testing/">https://www.helpnetsecurity.com/2026/12/15/vigilo-open-source-ai-penetration-testing/</a></p>
+<h2>中文摘要</h2>
+<p>CERT-EU发布了名为Vigilo的开源AI代理工具，用于自动测试应用程序并生成可验证的漏洞报告。该工具分为白盒和灰盒两种模式：在白盒模式下，用户需提供源代码，AI会分析代码、定位漏洞，并为每个问题创建独立的修复分支；在灰盒模式下，只需提供应用地址和测试账户，单个AI代理将像人类测试员一样操作应用，点击流程、检查权限控制等。无论哪种模式，Vigilo都会记录所有请求与响应，进行二次验证，并对漏洞严重性进行说明及修复建议。</p>
+<h2>要点</h2>
+<ul>
+<li>Vigilo是CERT-EU推出的开源AI代理工具，用于自动化渗透测试并生成可验证的漏洞报告。</li>
+<li>支持白盒（提供源码）和灰盒（仅提供访问地址和账号）两种测试模式，分别由多或单个AI代理执行。</li>
+<li>报告中包含漏洞的完整请求/响应数据、独立复现结果、修复建议及如何验证修复效果。</li>
+<li>安全机制防止越权操作，但在某些场景下仍可能造成破坏，因此推荐使用非生产环境进行测试。</li>
+<li>Vigilo运行于Docker Compose，依赖外部AI模型后端（如Anthropic、Azure、OpenAI等），目前尚未支持容器和云评估功能。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
