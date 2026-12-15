@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>美国政府机构遭AI驱动的NemesIIS攻击</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>美国政府机构遭AI驱动的NemesIIS攻击</h1>
+<p class="meta">时间：2026-12-15 06:32<br/>来源：未知网站<br/>原文：<a href="https://www.darkreading.com/cyberattacks-data-breaches/us-government-agencies-hit-nemesiis-attacks">https://www.darkreading.com/cyberattacks-data-breaches/us-government-agencies-hit-nemesiis-attacks</a></p>
+<h2>中文摘要</h2>
+<p>近期，一个利用微软IIS服务器关键漏洞CVE-2026-142748（NemesIIS）的威胁组织对美国数十个政府机构发动了攻击。该漏洞允许未经身份验证的远程代码执行，CVSS评分为9.8，属于严重级别。攻击者在12月9日至11日期间，成功入侵了约90台政府服务器，并在其上部署了密码保护的Webshell以维持持久访问，部分主机甚至被授予SYSTEM级权限。值得注意的是，攻击者还窃取了ASP.NET机器密钥和配置信息，这可能使他们能冒充可信应用或在补丁发布后重新获得访问权限。然而，分析显示，此次针对美国政府的活动规模有限且深度不足，攻击者并未横向移动或访问域控制器。与此同时，SOCSRadar还追踪到另一个更广泛的全球性攻击活动，涉及532台位于56个国家的服务器。此活动使用AI辅助工具Artex进行侦察，并通过内存加载器实现隐蔽控制，已渗透至少23家高价值组织，包括多家制药公司、外国政府及美国联邦机构，并进行了大规模的数据盗窃。</p>
+<h2>要点</h2>
+<ul>
+<li>威胁组织利用NemesIIS漏洞（CVE-2026-142748）攻击美国政府机构，部署Webshell并获取SYSTEM权限。</li>
+<li>攻击者窃取了ASP.NET机器密钥和配置信息，存在长期威胁风险，但未用于横向移动或数据批量窃取。</li>
+<li>美国政府攻击活动于12月11日后停止，而另一场更广泛的全球攻击仍在继续。</li>
+<li>全球攻击活动利用AI工具Artex进行目标侦察，通过内存加载器实现隐蔽控制，并已造成多国高价值组织数据泄露。</li>
+<li>美国CISA已将该漏洞列入已知被利用漏洞清单（KEV），要求联邦机构限期修复。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
