@@ -172,6 +172,7 @@ _GENERIC_TECH_TOKENS = frozenset(
         "testing",
         "reveals",
         "flaws",
+        "flaw",
         "script",
         "hardening",
         "revised",
@@ -179,11 +180,34 @@ _GENERIC_TECH_TOKENS = frozenset(
         "released",
         "address",
         "actively",
-        "microsoft",  # 厂商级不够；须 IIS/Exchange 等产品名
+        "microsoft",  # 厂商级不够；须 IIS/Exchange/365 等产品名
         "cisco",
         "apple",
         "google",
         "oracle",
+        "authentication",
+        "authorize",
+        "authorization",
+        "bypass",
+        "attacker",
+        "attackers",
+        "spoof",
+        "spoofing",
+        "phishing",
+        "brands",
+        "brand",
+        "cloud",
+        "helps",
+        "worldwide",
+        "over",
+        "lets",
+        "allow",
+        "allows",
+        "forge",
+        "forged",
+        "identity",
+        "credentials",
+        "credential",
 
         "漏洞",
         "零日",
@@ -205,7 +229,26 @@ _GENERIC_TECH_TOKENS = frozenset(
         "思科",
         "苹果",
         "谷歌",
+        "认证",
+        "绕过",
+        "伪造",
+        "缺陷",
+        "钓鱼",
+        "品牌",
+        "攻击者",
     }
+)
+
+# 产品/组件专名（含空格数字），避免只剩 microsoft 被通配丢掉后无法对齐同漏洞
+_PRODUCT_TOKEN = re.compile(
+    r"(?i)("
+    r"microsoft\s*365|office\s*365|\bm365\b|exchange\s+online|exchange\s+server|"
+    r"azure\s+ad|entra\s+id|active\s+directory|"
+    r"apereo\s*cas|\bcas\b|zotero|mailbird|fastcore|shai[\s\-]?hulud|"
+    r"\biis\b|nginx|apache\s+http|spring\s+boot|wordpress|"
+    r"fortinet|pan[\s\-]?os|big[\s\-]?ip|vite\b|orjson|"
+    r"cursor|anthropic|openai|claude\b"
+    r")"
 )
 
 
@@ -251,6 +294,8 @@ def story_fingerprint(title: str, summary: str = "") -> Dict[str, object]:
     tokens: set = set()
     for m in _ENTITY_HINTS.finditer(title or ""):
         tokens.add(m.group(0).lower().replace(" ", ""))
+    for m in _PRODUCT_TOKEN.finditer(f"{title or ''} {summary or ''}"):
+        tokens.add(re.sub(r"\s+", "", m.group(0).lower()))
     for m in _TOKEN_EN.finditer(title or ""):
         tok = m.group(0).lower()
         # 英文专名至少 4 字符，避免 AI/IT/App 误伤
@@ -346,8 +391,8 @@ def fingerprint_overlap(fa: Dict[str, object], fb: Dict[str, object]) -> float:
         score = min(1.0, score + 0.1)
 
     # 必须有具体产品/机构专名重叠，才能因「同类实害」抬到同事件
-    # （禁止仅 root / 零日 / 微软 这类通配抬分）
-    if ent_hit >= 1 and typ_a and typ_b and (typ_a & typ_b):
+    # （禁止仅 authentication/bypass/攻击者 等通配抬分；至少 2 个具体 token）
+    if ent_hit >= 2 and typ_a and typ_b and (typ_a & typ_b):
         score = max(score, 0.78)
 
     na, nb = str(fa.get("norm") or ""), str(fb.get("norm") or "")
@@ -766,24 +811,38 @@ def dedupe_items_keep_first(
     kept: List[dict] = []
     dropped: List[dict] = []
     seen_local: List[Tuple[str, str]] = []
+    # 已进 LLM 队列、尚未定案的本批稿——必须对后续稿可见，否则同批双源会双推
+    pending_local: List[Tuple[str, str]] = []
     llm_queue: List[dict] = []
     kept_by_link: Dict[str, dict] = {}
     do_llm = _llm_dedup_enabled(use_llm)
 
+    def _dedupe_title(it: dict) -> str:
+        """优先中文标题，避免英原文 vs 译名召回失败。"""
+        return (it.get("title_zh") or it.get("title") or "").strip()
+
     def _all_cands() -> List[Tuple[str, str]]:
-        return prior + seen_local
+        return prior + seen_local + pending_local
 
     def _keep(item: dict) -> None:
         kept.append(item)
-        t, lk = item.get("title") or "", item.get("link") or ""
+        t, lk = _dedupe_title(item), item.get("link") or ""
         if t and lk:
             seen_local.append((t, lk))
             kept_by_link[lk] = item
+            # 已定案保留则从 pending 去掉，避免重复对照
+            pending_local[:] = [(pt, pl) for pt, pl in pending_local if pl != lk]
 
     for item in ordered:
-        title = item.get("title") or ""
+        title = _dedupe_title(item)
+        # 同步写回，供后续 LLM/日志用同一比对标题
+        if title and title != (item.get("title") or ""):
+            item = dict(item)
+            item["_dedupe_title"] = title
         link = item.get("link") or ""
         summary = item.get("summary") or ""
+        if link and title:
+            sums.setdefault(link, (summary or "")[:400])
         cands_all = _all_cands()
 
         # 1) 规则快路径：对任一对照稿直接 same_event
@@ -822,6 +881,8 @@ def dedupe_items_keep_first(
             _keep(item)
             continue
 
+        if title and link:
+            pending_local.append((title, link))
         llm_queue.append(
             {
                 "item": item,

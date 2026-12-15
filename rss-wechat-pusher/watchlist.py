@@ -71,7 +71,7 @@ _NAMED_FINANCE = re.compile(
     r"JP\s*Morgan|JPMorgan|Jamie\s*Dimon|Goldman\s*Sachs|Morgan\s*Stanley|"
     r"Bank\s*of\s*America|\bCiti\b|Citigroup|Citibank|Wells\s*Fargo|"
     r"Barclays|Deutsche\s*Bank|UBS|Credit\s*Suisse|BNP\s*Paribas|"
-    r"Soci[eé]t[eé]\s*G[eé]n[eé]rale|Santander|ING\b|Rabobank|"
+    r"Soci[eé]t[eé]\s*G[eé]n[eé]rale|Santander|\bING\b|Rabobank|"
     r"Standard\s*Chartered|DBS|OCBC|UOB|MUFG|Mizuho|SMBC|Nomura|"
     r"NatWest|Lloyds|RBS|Scotiabank|TD\s*Bank|RBC|BMO|"
     r"现代卡|Hyundai\s*Card|台湾人寿|慕尼黑再保险|Munich\s*Re|"

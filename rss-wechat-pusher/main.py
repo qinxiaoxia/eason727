@@ -241,8 +241,10 @@ def _recent_wechat_titles_for_dedup(conn, days: int = 14, limit: int = 800):
     days = max(1, min(int(days or 14), 60))
     limit = max(100, min(int(limit or 800), 2000))
     try:
+        # 优先 title_zh，避免英原文与中文译名对不上导致同漏洞双推
         cur = conn.execute(
-            f"""SELECT a.title, a.link, IFNULL(a.summary, ''), IFNULL(a.published_str, '')
+            f"""SELECT COALESCE(NULLIF(TRIM(IFNULL(a.title_zh,'')), ''), a.title) AS dedupe_title,
+                       a.link, IFNULL(a.summary, ''), IFNULL(a.published_str, '')
                 FROM articles a
                 INNER JOIN pushed p ON a.link = p.link
                 WHERE a.title IS NOT NULL AND a.title != ''
@@ -262,7 +264,8 @@ def _recent_wechat_titles_for_dedup(conn, days: int = 14, limit: int = 800):
     except Exception:
         try:
             cur = conn.execute(
-                """SELECT a.title, a.link, IFNULL(a.summary, ''), IFNULL(a.published_str, '')
+                """SELECT COALESCE(NULLIF(TRIM(IFNULL(a.title_zh,'')), ''), a.title) AS dedupe_title,
+                          a.link, IFNULL(a.summary, ''), IFNULL(a.published_str, '')
                    FROM articles a
                    INNER JOIN pushed p ON a.link = p.link
                    WHERE p.push_type IN ('realtime', 'scheduled')
@@ -2371,7 +2374,8 @@ def main():
     ):
         ph = ",".join("?" * len(TIMED_PUSH_CATEGORIES))
         cur = conn.execute(
-            f"""SELECT link, title, published_str, category, author, source_url, summary FROM articles
+            f"""SELECT link, title, published_str, category, author, source_url, summary,
+                       IFNULL(title_zh, '') FROM articles
                WHERE category IN ({ph}) AND link NOT IN (SELECT link FROM pushed)
                  AND link NOT IN (SELECT link FROM excluded)""",
             tuple(TIMED_PUSH_CATEGORIES),
@@ -2380,35 +2384,34 @@ def main():
         # --push-now --with-yesterday：临时把定时档六类扩到「今天或昨天」（北京），不沿用 9:30 时间窗
         if force_timed_digest and include_yesterday:
             rows = [
-                (l, t, ps, c, a, su, sm)
-                for l, t, ps, c, a, su, sm in rows
-                if _is_today_or_yesterday_beijing(_parse_published_to_beijing(ps))
+                r for r in rows
+                if _is_today_or_yesterday_beijing(_parse_published_to_beijing(r[2]))
             ]
         elif slot == (9, 30):
             rows = [
-                (l, t, ps, c, a, su, sm)
-                for l, t, ps, c, a, su, sm in rows
-                if _is_in_930_window(_parse_published_to_beijing(ps))
+                r for r in rows
+                if _is_in_930_window(_parse_published_to_beijing(r[2]))
             ]
         elif slot in ((12, 0), (15, 30), (17, 30)):
             rows = [
-                (l, t, ps, c, a, su, sm)
-                for l, t, ps, c, a, su, sm in rows
-                if _is_today_beijing(_parse_published_to_beijing(ps))
+                r for r in rows
+                if _is_today_beijing(_parse_published_to_beijing(r[2]))
             ]
         elif force_timed_digest:
             rows = [
-                (l, t, ps, c, a, su, sm)
-                for l, t, ps, c, a, su, sm in rows
-                if _is_today_beijing(_parse_published_to_beijing(ps))
+                r for r in rows
+                if _is_today_beijing(_parse_published_to_beijing(r[2]))
             ]
         if rows:
             row_items = []
-            for link, title, published_str, category, author, source_url, summary in rows:
+            for row in rows:
+                link, title, published_str, category, author, source_url, summary = row[:7]
+                title_zh = (row[7] if len(row) > 7 else "") or ""
                 su = source_url or ""
                 st = _source_type_for_feed_url(su)
                 row_items.append({
                     "title": title,
+                    "title_zh": title_zh,
                     "published_str": published_str,
                     "link": link,
                     "category": category,

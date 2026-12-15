@@ -178,8 +178,8 @@ OSS_KB_PREFIX = os.getenv("OSS_KB_PREFIX") or "kb/"
 # 每日要点 PDF（briefs/）；DAILY_BRIEF_ENABLED=0 关闭；北京 18:00 轮巡后自动生成
 OSS_BRIEF_PREFIX = os.getenv("OSS_BRIEF_PREFIX") or "briefs/"
 
-# 漏洞信息推送收紧（仍入库；企微仅推「常用组件 OR 大规模/高危」）
-# VULN_PUSH_FILTER=0 关闭过滤；VULN_COMPONENT_WHITELIST / VULN_SEVERITY_EXTRA 逗号追加关键词
+# 漏洞信息推送收紧（仍入库；企微仅推「常用栈/办公/中间件」；高危词 alone 不够）
+# VULN_PUSH_FILTER=0 关闭过滤；VULN_COMPONENT_WHITELIST 逗号追加常用组件词
 VULN_PUSH_FILTER = os.getenv("VULN_PUSH_FILTER", "1").strip().lower() not in (
     "0",
     "false",
@@ -195,7 +195,7 @@ VULN_PUSH_FILTER = os.getenv("VULN_PUSH_FILTER", "1").strip().lower() not in (
 # WATCHLIST_LLM=0 可关闭模型抬升
 # 推送门闩 LLM 终裁（规则粗筛后）：
 #   VULN_PUSH_LLM=0          关闭漏洞推送模型终裁
-#   MAJOR_INCIDENT_LLM=0     关闭重大事件口径模型终裁
+#   MAJOR_INCIDENT_LLM=0     关闭重大事件口径模型终裁（默认开；规则过后再终裁降级，不抬升）
 #   SOFT_PUSH_LLM=0          关闭软类例外（国家/AI/赛事）模型终裁
 # WATCHLIST_FILTER=0 关闭；WATCHLIST_GLOBAL=0 退回仅港内地；WATCHLIST_EXTRA_KEYWORDS 追加
 SOFT_CATEGORY_FILTER = os.getenv("SOFT_CATEGORY_FILTER", "1").strip().lower() not in (

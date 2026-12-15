@@ -159,7 +159,66 @@ def is_campus_competition(title: str, summary: str = "") -> bool:
     return bool(_COMPETITION_CONTEXT.search(blob) and _CAMPUS_CONTEXT.search(blob))
 
 
-# ---------- 重大安全事件：仅「超大影响」或「金融/类金融」 ----------
+# ---------- 重大安全事件：银行/金融/交易/博彩/官方部门 / 超大金额损失 ----------
+# 核心金融（含泄露即可）：银行、证券、支付清算、博彩马会、交易系统
+_FINANCE_CORE = re.compile(
+    r"(?i)("
+    r"银行|城商行|信用社|农商行|证券|券商|期货|投行|银保监|证监|央行|人民银行|美联储|ECB|"
+    r"支付宝|微信支付|银联|网联|支付机构|第三方支付|清算|交易所|上交所|深交所|港交所|"
+    r"彩票|福利彩票|福彩|体育彩票|体彩|博彩|赌场|马会|赛马会|香港赛马|HKJC|Jockey\s*Club|"
+    r"消费金融|小额贷款|小贷|融资担保|类金融|互联网金融|信用卡|网银|支付牌照|数字人民币|"
+    r"宏利|Manulife|汇丰|HSBC|渣打|恒生|中银香港|东亚银行|现代卡|Hyundai\s*Card|"
+    r"证券交易|股票交易|外汇交易|支付系统|收银系统|交易系统|ATM|swift\b|"
+    r"\bbank\b|securities|broker(?:age)?|lottery|casino|gambling|fintech|"
+    r"stock\s+exchange|nasdaq|nyse|payment\s+(?:processor|provider|system)|"
+    r"point[\s-]of[\s-]sale|\bPOS\b"
+    r")"
+)
+# 保险/基金/信托：须勒索/业务中断等，纯客户信息泄露不算重大
+_FINANCE_SOFT = re.compile(
+    r"(?i)("
+    r"保险|寿险|再保险|财险|信托|基金|理财|保险公司|保险协会|"
+    r"insurer?|insurance|annuity|pension\s+fund|munich\s*re|台湾人寿|athene\b"
+    r")"
+)
+_GOVERNMENT_ENTITY = re.compile(
+    r"(?i)("
+    r"国务院|中央政府|联邦政府|国家机关|政府部门|政府机构|部委|内阁|"
+    r"外交部|国防部|财政部|法务部|司法部|内政部|公安部|安全部|网信办|工信部|发改委|"
+    r"央行|中央银行|税务局|海关|移民局|社保|社会保障|专利局|商标局|"
+    r"白宫|国会|五角大楼|克里姆林宫|欧盟委员会|欧州议会|"
+    r"ministry|department\s+of\s+(?:state|defense|justice|treasury|homeland|energy|commerce)|"
+    r"\b(?:NASA|NSA|CIA|FBI|IRS|SSA|USPTO|DHS|DoD|DoJ|DoE)\b|"
+    r"white\s+house|federal\s+(?:agency|government)|government\s+agency|"
+    r"社会安全署|社会保障局|航天局|能源部|专利商标"
+    r")"
+)
+_CYBER_HARM = re.compile(
+    r"(?i)(遭攻击|遭受.{0,8}攻击|网络攻击|被入侵|入侵|勒索|瘫痪|泄露|外泄|脱库|被盗|攻陷|停摆|中断|"
+    r"breach|ransomware|hacked|compromised|data\s+leak|cyber\s+attack|ddos|"
+    r"未授权访问|unauthorized\s+access)"
+)
+_OPERATIONAL_HARM = re.compile(
+    r"(?i)("
+    r"勒索|瘫痪|停摆|停服|中断|无法访问|业务中断|暂停交易|暂停服务|停止交易|"
+    r"收银.{0,8}(停|中断|无法)|支付.{0,8}(停|中断|失败)|"
+    r"ransomware|outage|shut\s*down|offline|suspended\s+(?:trading|payments?|services?)"
+    r")"
+)
+# 仅「特别重大」金额/国家级长时间瘫痪；人数级站库 alone 不够
+_MEGA_SCALE = re.compile(
+    r"(?i)("
+    r"(?:超级|特大|史无前例).{0,16}(瘫痪|中断|损失)|"
+    r"(?:大规模|大面积).{0,12}(瘫痪|中断|停摆)|"
+    r"损失.{0,16}(?:数)?[亿]|(?:上)?亿(?:元|美元|欧元).{0,12}(损失|赎金|赔付|被盗)|"
+    r"(?:数)?千万(?:元|美元|欧元).{0,12}(损失|赎金|赔付)|"
+    r"\$\s*\d+(?:\.\d+)?\s*(?:billion|million).{0,12}(loss|ransom|stolen)|"
+    r"critical\s+infrastructure.{0,24}(outage|shutdown|paralyz|ransomware)|"
+    r"(?:电网|供水|核电|民航|空管).{0,16}(瘫痪|停摆|大规模中断)|"
+    r"nationwide\s+(?:outage|shutdown)"
+    r")"
+)
+# 兼容旧引用：任意金融相关主体（含保险等软金融）
 _FINANCIAL_ENTITY = re.compile(
     r"(?i)("
     r"银行|城商行|信用社|农商行|证券|券商|期货|基金|保险|寿险|再保险|信托|银保监|证监|央行|人民银行|"
@@ -168,56 +227,80 @@ _FINANCIAL_ENTITY = re.compile(
     r"消费金融|小额贷款|小贷|融资担保|类金融|互联网金融|"
     r"信用卡|网银|理财|投行|支付牌照|数字人民币|金融科技|"
     r"宏利|Manulife|汇丰|HSBC|渣打|恒生|中银香港|东亚银行|HKJC|Jockey\s*Club|"
-    r"现代卡|Hyundai\s*Card|台湾人寿|慕尼黑再保险|Munich\s*Re|"
+    r"现代卡|Hyundai\s*Card|台湾人寿|慕尼黑再保险|Munich\s*Re|athene\b|"
     r"\bbank\b|securities|broker(?:age)?|insurer?|insurance|lottery|casino|gambling|fintech|"
     r"stock\s+exchange|nasdaq|nyse|payment\s+(?:processor|provider)|swift\b"
     r")"
 )
-_CYBER_HARM = re.compile(
-    r"(?i)(遭攻击|被入侵|入侵|勒索|瘫痪|泄露|外泄|脱库|被盗|攻陷|停摆|中断|"
-    r"breach|ransomware|hacked|compromised|data\s+leak|cyber\s+attack|ddos)"
-)
-_MEGA_SCALE = re.compile(
-    r"(?i)("
-    r"跨国|跨境|多国|全球性|全球范围|国际影响|worldwide|cross[\s-]?border|multi[\s-]?countr|"
-    r"(?:超级|特大|史无前例).{0,16}(影响|瘫痪|中断|泄露|损失)|"
-    r"(?:大规模|大面积).{0,12}(瘫痪|中断|停摆|泄露)|"
-    r"(?:数)?千万|(?:上)?亿(?:级|元|人|用户|条)|亿级|"
-    r"损失.{0,12}(?:数)?[亿万]|[亿]元.{0,8}(损失|赎金|赔付)|"
-    r"(?:数百?万|千万).{0,20}(用户|记录|条|人|账户)|"
-    r"critical\s+infrastructure|"
-    r"nationwide|global\s+(?:outage|breach|attack)"
-    r")"
-)
+
+
+def _major_blob(title: str, summary: str = "") -> str:
+    return f"{title or ''}\n{summary or ''}"[:2400]
 
 
 def is_financial_cyber_incident(title: str, summary: str = "") -> bool:
-    """金融 / 类金融主体 + 网络安全实害。"""
-    blob = f"{title or ''}\n{summary or ''}"[:2400]
-    return bool(_FINANCIAL_ENTITY.search(blob) and _CYBER_HARM.search(blob))
+    """
+    银行/支付/证券/博彩等核心金融 + 网安实害；
+    保险/基金等仅在勒索或业务中断时算（纯客户信息泄露不算）。
+    """
+    blob = _major_blob(title, summary)
+    if not _CYBER_HARM.search(blob):
+        return False
+    if _FINANCE_CORE.search(blob):
+        return True
+    if _FINANCE_SOFT.search(blob) and _OPERATIONAL_HARM.search(blob):
+        return True
+    return False
+
+
+def is_government_cyber_incident(title: str, summary: str = "") -> bool:
+    """各国政府官方部门/机关 + 已确认网安实害（含未授权访问、泄露、攻击）。"""
+    blob = _major_blob(title, summary)
+    if not (_GOVERNMENT_ENTITY.search(blob) and _CYBER_HARM.search(blob)):
+        return False
+    # 排除「黑客宣称/声称」无官方确认的弱口径
+    if re.search(r"(黑客宣称|黑客声称|自称|据称.{0,8}攻破|声称波及|数据声称)", blob):
+        if not re.search(r"(官方确认|已确认|证实|承认遭|证实遭)", blob):
+            return False
+    # 仅「攻击期间切断连接」类防护响应、未写明失陷/泄露 → 不算重大
+    if re.search(r"(切断|中断|断开).{0,16}(连接|接入|网络|系统)", blob) and not re.search(
+        r"(泄露|外泄|被盗|遭勒索|确认失陷|未授权访问|数据被|入侵成功|瘫痪)", blob
+    ):
+        return False
+    return True
 
 
 def is_mega_scale_incident(title: str, summary: str = "") -> bool:
-    """超大规模影响、重大经济损失、跨国等。"""
-    blob = f"{title or ''}\n{summary or ''}"[:2400]
+    """特别重大：超大金额损失或关键基础设施长时间瘫痪（人数级站库不够）。"""
+    blob = _major_blob(title, summary)
     if not _MEGA_SCALE.search(blob):
         return False
-    # 仍需像事件：有实害或确认口径，避免「跨国合作倡议」类误伤
-    if _CYBER_HARM.search(blob) or re.search(
-        r"(已确认|官方确认|证实|遭|被黑|停服| ransom)", blob, re.I
-    ):
-        return True
-    return bool(_MEGA_SCALE.search(blob) and re.search(r"(攻击|泄露|勒索|入侵|瘫痪)", blob))
+    return bool(
+        _CYBER_HARM.search(blob)
+        or re.search(r"(已确认|官方确认|证实|遭|被黑|停服)", blob, re.I)
+    )
 
 
 def qualifies_as_major_incident(title: str, summary: str = "") -> bool:
     """
-    业务口径（规则）：重大安全事件只保留——
-    ① 超级大规模 / 很大经济损失 / 跨国等；
-    ② 金融与类金融领域网安事件（最重要）。
-    规则未过时由 LLM 终裁（见 llm_qualify_major_incident）。
+    业务口径（规则粗筛）：重大安全事件只保留——
+    ① 银行 / 金融核心 / 交易支付 / 博彩马会 网安实害；
+    ② 各国官方部门网安实害；
+    ③ 超大金额损失或关键设施长时间瘫痪（特别重大）。
+    规则通过后由 LLM 终裁可否降级；规则未过一律降级（不再用模型抬升）。
     """
+    blob = _major_blob(title, summary)
+    # 执法捣毁勒索基础设施、行业动态 → 非受害主体事件
+    if re.search(
+        r"(捣毁|摧毁|查获|收缴).{0,24}(勒索|服务器|域名|基础设施)|"
+        r"(takedown|dismantl|seize[sd]?|disrupt).{0,40}(ransomware|akira|server|infrastructure)",
+        blob,
+        re.I,
+    ):
+        return False
     if is_financial_cyber_incident(title, summary):
+        return True
+    if is_government_cyber_incident(title, summary):
         return True
     if is_mega_scale_incident(title, summary):
         return True
@@ -235,8 +318,8 @@ def major_incident_llm_enabled() -> bool:
 
 def llm_qualify_major_incident(title: str, summary: str = "") -> Optional[bool]:
     """
-    规则未认定重大时，模型终裁是否仍属重大。
-    返回 True=保持重大 / False=应降级 / None=调用失败。
+    规则已认定重大后，模型终裁是否仍属重大（只降不抬）。
+    返回 True=保持重大 / False=应降级 / None=调用失败（失败时保留规则结果）。
     """
     if not major_incident_llm_enabled():
         return None
@@ -244,15 +327,23 @@ def llm_qualify_major_incident(title: str, summary: str = "") -> Optional[bool]:
 
     rows = batch_gate(
         system=(
-            "你是单位分管领导的网安参谋，判断稿件是否达到「重大安全事件」口径。"
+            "你是单位分管领导的网安参谋，对「重大安全事件」做终裁，宁缺毋滥。"
             "只输出 JSON 数组，不要 markdown。\n"
             '每项: {"id":"...","major":true/false,"priority":"high|medium|low","reason":"一句中文"}\n'
-            "【major=true】须已确认网安实害，且满足其一：\n"
-            "  - 金融/银行/保险/证券/支付/交易清算，或博彩马会彩票相关实害或重大防护；\n"
-            "  - 超大规模、跨国、重大经济损失、国家级关键基础设施长时间瘫痪；\n"
-            "  - 交易/零售支付收银大面积中断（可算重大，但 priority 通常 medium）。\n"
-            "【major=false】普通企业被黑、小范围站库、传闻未证实、纯漏洞通告、日常新闻。\n"
-            "宁可降为新闻，也不要把小事件抬成重大。"
+            "【major=true】须已确认网安实害，且严格满足其一：\n"
+            "  A. 银行、证券、支付清算、交易系统，或博彩/马会/彩票相关实害；\n"
+            "  B. 各国政府官方部门/部委/联邦机构的安全事件（已确认入侵、业务中断或权威通报）；\n"
+            "  C. 特别重大：明确超大金额损失（约亿级/数千万美元赎金等）"
+            "或国家级关键基础设施长时间瘫痪。\n"
+            "【major=false】下列必须降级：\n"
+            "  - 零售/电商/品牌/酒店/预订/旅游等普通企业个人信息泄露（不论人数）；\n"
+            "  - 保险协会、寿险/年金公司等「仅客户信息泄露、无勒索无业务中断」；\n"
+            "  - 黑客宣称接管工控/电站等、无实质损失或官方未证实；\n"
+            "  - 执法捣毁勒索团伙服务器/域名等行动报道（非受害主体事件）；\n"
+            "  - 「数据声称波及」「黑客声称」类弱口径政府稿；\n"
+            "  - 纯漏洞通告、传闻、演练、日常网安新闻。\n"
+            "交易零售品牌收银大面积停摆可 true（归交易口径）；时装电商暂停网站≠金融交易。\n"
+            "拿不准 → major=false。"
         ),
         items=[
             {
@@ -261,9 +352,9 @@ def llm_qualify_major_incident(title: str, summary: str = "") -> Optional[bool]:
                 "summary": (summary or "")[:280],
             }
         ],
-        user_prefix="请判定是否重大安全事件：",
+        user_prefix="请终裁是否保持重大安全事件：",
         max_items=1,
-        max_tokens=200,
+        max_tokens=220,
     )
     row = rows.get("m1")
     if not row:
@@ -272,16 +363,16 @@ def llm_qualify_major_incident(title: str, summary: str = "") -> Optional[bool]:
 
 
 def demote_non_qualifying_major(cat: str, title: str, summary: str = "") -> Tuple[str, Optional[str]]:
-    """若被标成重大但不达口径 → 降为网安新闻；规则未过时交 LLM 终裁。"""
+    """规则粗筛不过 → 降为网安新闻；规则过了 → LLM 可终裁降级（只降不抬）。"""
     if cat != "重大安全事件":
         return cat, None
-    if qualifies_as_major_incident(title, summary):
-        return cat, major_incident_priority(title, summary)
+    if not qualifies_as_major_incident(title, summary):
+        return "网安新闻资讯", None
     llm = llm_qualify_major_incident(title, summary)
-    if llm is True:
-        print(f"[分类] LLM认定重大: {(title or '')[:40]}", flush=True)
-        return cat, major_incident_priority(title, summary)
-    return "网安新闻资讯", None
+    if llm is False:
+        print(f"[分类] LLM终裁降级重大事件: {(title or '')[:40]}", flush=True)
+        return "网安新闻资讯", None
+    return cat, major_incident_priority(title, summary)
 
 _LLM_NOISE_REVIEW_SYSTEM = """你是网络安全与 AI 资讯频道的稿件筛选编辑。频道只推送与「网络安全 / 信息安全 / 人工智能（技术及产业）」相关、且对值班人员有信息价值的稿件。
 
@@ -781,9 +872,10 @@ _CLASSIFICATION_CRITERIA = """
 【八类定义摘要】
 1. 【监管机构预警 | Security Advisory】（你不用输出）：国家网络安全通报中心 + 标题为「重点防范」开头、「国家通报」开头、或通报类恶意网址/恶意IP/境外恶意等；CNCERT +「关于」开头且含「风险提示」。
 2. 【重大安全事件 | Security Incident】（门槛极高，宁缺毋滥）：仅当满足下列**之一**才可标为本类：
-   - **超大影响**：跨国/跨境/全球性，或极大经济损失（亿级/数千万用户级），或大面积关键基础设施瘫痪等；
-   - **金融与类金融**：银行、证券、保险、基金、期货、支付、清算、彩票、交易所、消费金融/小贷等主体的网安实害（最重要）。
-   医院/高校/普通企业/一般市政等虽有实害，**一律不要**标重大，改归「网安新闻资讯」。排除未遂/演练/仅预警/传闻。
+   - **银行/金融/交易/博彩**：银行、证券、支付清算、交易系统、博彩/马会/彩票等主体的网安实害；保险/基金仅在勒索或业务中断时；
+   - **各国官方部门**：中央/联邦/部委等政府机关已确认的安全事件；
+   - **特别重大**：明确超大金额损失（约亿级）或国家级关键基础设施长时间瘫痪——**人数级站库 alone 不够**。
+   零售/电商/品牌/酒店预订等普通企业信息泄露、执法捣毁勒索基础设施、黑客宣称无实害，**一律**归「网安新闻资讯」。排除未遂/演练/仅预警/传闻。
 3. 【AI与信息安全技术 | AI & InfoSec】：**仅当**不能优先归入「漏洞信息」或「网安赛事资讯」时选用。须为 **AI 技术与网络安全/信息安全的直接交集**（二者缺一不归本类）。典型：
    - 利用 AI 发起的新型攻击（LLM 写勒索软件、Deepfake/语音克隆诈骗等）。
    - AI 系统被攻击或风险叙事（提示词注入、越狱、数据投毒、对抗样本、模型窃取等）**且非**以 CVE/CVSS/补丁通告为主体。
@@ -807,7 +899,7 @@ _CLASSIFICATION_CRITERIA = """
 若**既有**重大实害**又**涉及 AI，**优先**重大安全事件。凡能匹配漏洞信息或网安赛事资讯定义者，**即使**全文涉及 AI，也**不得**标为 AI与信息安全技术或 AI行业资讯。
 
 【分类流程】
-1. 是否已证实的大规模/高影响实害安全事件 → 重大安全事件。
+1. 是否银行/金融/交易/博彩、官方部门或超大金额损失的已证实实害 → 重大安全事件；否则勿标重大。
 2. 是否**以漏洞技术通告为主**（含 LLM/模型相关 CVE/公告/CVSS/补丁）→ **漏洞信息**。
 3. 是否**赛事/HVV/CTF/竞赛/黑客松**等语境（含 AI 安全赛）→ **网安赛事资讯**。
 4. 在上述均不适用时，是否 **AI 技术与信息安全的交集**（非通告体、非赛事项）→ AI与信息安全技术。
@@ -1105,7 +1197,7 @@ def classify(author: str, title: str, summary: str, source_type: str) -> Tuple[s
     分类入口。返回 (类别, 事件优先级)。
     - 监管机构预警：仅规则命中。
     - 其余类：**优先 LLM**；未配置 LLM 或调用失败时，才用关键词 classify_by_keywords 兜底。
-    - 重大安全事件：仅金融/类金融或超大影响；否则降为网安新闻资讯。
+    - 重大安全事件：仅银行/金融/交易/博彩、官方部门或超大金额损失；否则降为网安新闻资讯。
     - incident_priority 仅「重大安全事件」为 high / medium / low；其余为 None。
     """
     cat = classify_by_rules(author, title, source_type)

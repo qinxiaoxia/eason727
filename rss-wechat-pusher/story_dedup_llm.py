@@ -17,6 +17,8 @@ _SYSTEM = (
     '"matched_id":"对照稿id或空串","reason":"一句中文"}\n\n'
     "【same_event】多源同爆、转载、改写、多语言报道，事实点一致且无实质新进展。\n"
     "  例：三家公众号先后写「法国血液机构冷库遭攻击、温度被改到 110°C」→ same_event。\n"
+    "  例：英文「Microsoft 365 Flaw … Spoof 100+ Brands … Bypass Email Authentication」"
+    "与中文「Microsoft 365邮件认证缺陷被用于大规模钓鱼」→ same_event（同一 SoftSeal/邮件认证绕过）。\n"
     "  系统会保留发稿更早的对照稿；你只需判定是否同一事件，matched_id 填该对照稿 id。\n"
     "【followup】必须同时满足：\n"
     "  1) 与所选对照稿是同一原始事件（同一主体/同一入侵或泄露或同一产品漏洞实例）；\n"
