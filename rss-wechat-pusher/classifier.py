@@ -950,7 +950,7 @@ def classify_by_keywords(author: str, title: str, summary: str) -> Optional[str]
     if re.search(
         r"(\bctf\b|ctf[杯赛战]|攻防演练|护网20\d{2}|护网行动|实网攻防|awd赛|红队演练|红蓝对抗"
         r"|安全竞赛|解题赛|赛题|writeup|题解|\bwp\b|技能大赛|极客挑战|强网杯|\bhvv\b"
-        r"|hackathon|competition|contest|red-blue team|\bdrill\b)",
+        r"|嘉年华|漏洞赛|安全大会|hackathon|competition|contest|red-blue team|\bdrill\b)",
         blob,
         re.I,
     ):
@@ -968,39 +968,30 @@ def classify_by_keywords(author: str, title: str, summary: str) -> Optional[str]
             return "漏洞信息"
         if _strong_major_incident_evidence(blob, low):
             return "重大安全事件"
-        return None
+        return "漏洞信息"
 
-    # 4) 漏洞技术词（无 CVE 时）
-    vuln_kw = (
-        "安全公告",
-        "安全通告",
-        "补丁日",
-        "安全更新",
-        "远程代码执行",
-        "未修补漏洞",
-        "PoC公开",
-        "0-day漏洞",
-        "0day",
-        "n-day",
-        "CVSS",
-        "privilege escalation",
-        "buffer overflow",
-        "rce",
-    )
-    vuln_only = any(k in blob or k in low for k in vuln_kw) and not any(
-        k in blob
-        for k in (
-            "数据泄露",
-            "勒索攻击",
-            "大规模",
-            "融资",
-            "收购",
-            "发布会",
-            "管理办法",
-            "立法",
-        )
-    )
-    if vuln_only:
+    # 4) 漏洞技术词（无 CVE 时）— 覆盖提权/UAF/厂商修复等常见稿
+    if re.search(
+        r"(?i)("
+        r"安全公告|安全通告|补丁日|安全更新|补丁发布|修复.{0,12}漏洞|漏洞修复|"
+        r"远程代码执行|本地提权|权限提升|提权至|提权到|\bUAF\b|use[\s-]?after[\s-]?free|"
+        r"未修补漏洞|曝.?漏洞|发现漏洞|严重漏洞|高危漏洞|漏洞可致|"
+        r"PoC公开|0-day漏洞|0[\s-]?day|n[\s-]?day|CVSS|"
+        r"privilege\s+escalation|buffer\s+overflow|\brce\b|"
+        r"vulnerability|security\s+update|security\s+patch|out[\s-]?of[\s-]?band"
+        r")",
+        blob,
+    ) and not re.search(
+        r"(融资|上市|发布会|管理办法|立法|嘉年华|竞赛|大赛)",
+        blob,
+    ):
+        # 已确认大规模实害优先重大；其余归漏洞
+        if (
+            not _blob_excludes_confirmed_major_incident(blob)
+            and not _blob_looks_like_industry_news_not_incident(blob, low)
+            and _strong_major_incident_evidence(blob, low)
+        ):
+            return "重大安全事件"
         return "漏洞信息"
 
     # 5) AI 与信息安全（非通告体、非赛事项）
@@ -1011,41 +1002,27 @@ def classify_by_keywords(author: str, title: str, summary: str) -> Optional[str]
     if _classify_ai_industry_keywords(author, blob):
         return "AI行业资讯"
 
-    # 7) 网安新闻资讯
-    if any(
-        k in blob
-        for k in (
-            "工信部",
-            "网信办",
-            "国家标准",
-            "行业标准",
-            "征求意见",
-            "管理办法",
-            "条例",
-            "立法",
-            "行政处罚",
-            "约谈",
-            "合规",
-            "等保",
-            "发布",
-            "趋势",
-            "动态",
-            "解读",
-            "报告",
-        )
-    ) or any(
-        k in low
-        for k in (
-            "release",
-            "trend",
-            "announcement",
-            "market analysis",
-            "industry report",
-            "whitepaper",
-        )
+    # 7) 网安新闻资讯（实害/攻击/泄露/入侵等常见报道）
+    if re.search(
+        r"(?i)("
+        r"工信部|网信办|国家标准|行业标准|征求意见|管理办法|条例|立法|"
+        r"行政处罚|约谈|合规|等保|态势|趋势|动态|解读|"
+        r"网络攻击|遭攻击|被入侵|入侵|勒索|数据泄露|信息泄露|外泄|"
+        r"停运|瘫痪|中断|货架|医疗机构|医院|超市|零售|"
+        r"breach|ransomware|hack(?:ed|ing)?|cyber\s+attack|data\s+leak|"
+        r"outage|release|trend|announcement|industry\s+report|whitepaper"
+        r")",
+        blob,
     ):
-        if "CVE" not in blob.upper():
-            return "网安新闻资讯"
+        return "网安新闻资讯"
+
+    # 8) 仍像网安语境 → 新闻，避免动辄「其他资讯」
+    if re.search(
+        r"(?i)(安全|漏洞|威胁|恶意|防护|加密|认证|防火墙|网关|内核|协议栈|"
+        r"security|malware|exploit|firewall|kernel|protocol)",
+        blob,
+    ):
+        return "网安新闻资讯"
 
     return None
 
@@ -1225,4 +1202,11 @@ def classify(author: str, title: str, summary: str, source_type: str) -> Tuple[s
         if cat == "重大安全事件":
             pri = _call_llm_incident_priority_only(text) if get_llm_providers() else None
         return _finalize_category(cat, title, summary, pri)
+    # 关键词也未命中才「其他」；有网安字样时宁归新闻，减少误入其他资讯推企微
+    blob_fb = f"{title or ''}\n{summary or ''}"[:800]
+    if re.search(
+        r"(?i)(安全|漏洞|攻击|勒索|泄露|入侵|威胁|cyber|security|breach|malware|vulnerabilit)",
+        blob_fb,
+    ):
+        return "网安新闻资讯", None
     return "其他资讯", None

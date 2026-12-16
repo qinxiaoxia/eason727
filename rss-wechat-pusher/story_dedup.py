@@ -275,8 +275,75 @@ def normalize_title(title: str) -> str:
 
 
 def is_followup_title(title: str, summary: str = "") -> bool:
-    blob = f"{title or ''}\n{summary or ''}"[:1200]
+    """
+    是否像「实质跟进」表述。展示用前缀【跟进】不计入，
+    避免去重后再带前缀反过来污染召回 hint / 规则。
+    """
+    t = re.sub(r"^\s*【\s*跟进\s*】\s*", "", title or "")
+    t = re.sub(r"^\s*\[\s*follow[\s-]?up\s*\]\s*", "", t, flags=re.I)
+    blob = f"{t}\n{summary or ''}"[:1200]
     return bool(_FOLLOWUP_HINT.search(blob))
+
+
+_PROGRESS_DELTA = re.compile(
+    r"(?i)("
+    r"已恢复|恢复运营|恢复服务|全面恢复|部分恢复|官方确认|官方回应|定责|处罚|整改|"
+    r"补丁已发布|已发布补丁|修复完成|影响扩大|最新进展|调查结论|立案|"
+    r"restored|back\s+online|remediat(?:ion|ed)|patch(?:ed)?\s+released"
+    r")"
+)
+
+
+def substantive_followup_delta(
+    new_title: str,
+    old_title: str,
+    new_summary: str = "",
+    old_summary: str = "",
+) -> bool:
+    """新稿相对旧稿是否真有进展表述（无则不得判 followup）。"""
+    nt = re.sub(r"^\s*【\s*跟进\s*】\s*", "", new_title or "")
+    ot = re.sub(r"^\s*【\s*跟进\s*】\s*", "", old_title or "")
+    new_blob = f"{nt}\n{new_summary or ''}"
+    old_blob = f"{ot}\n{old_summary or ''}"
+    if _PROGRESS_DELTA.search(new_blob) and not _PROGRESS_DELTA.search(old_blob):
+        return True
+    # 标题已明显改写且带跟进语义，且与旧题不够像
+    if is_followup_title(nt, new_summary) and combined_similarity(
+        nt, ot, new_summary, old_summary
+    ) < 0.72:
+        return True
+    return False
+
+
+def near_duplicate_titles(
+    title_a: str,
+    title_b: str,
+    summary_a: str = "",
+    summary_b: str = "",
+    *,
+    floor: float = 0.78,
+) -> bool:
+    """标题实质相同（含仅差【跟进】/译标/中英同述）→ 应同事件去重，不得判 followup。"""
+    if entities_conflict(title_a, title_b, summary_a, summary_b):
+        return False
+    na, nb = normalize_title(title_a), normalize_title(title_b)
+    if na and nb and (na == nb or na in nb or nb in na):
+        return True
+    sim = combined_similarity(title_a, title_b, summary_a, summary_b)
+    if sim >= floor:
+        return True
+    fa = story_fingerprint(title_a, summary_a)
+    fb = story_fingerprint(title_b, summary_b)
+    spec = _specific_tokens(fa.get("tokens") or frozenset()) & _specific_tokens(  # type: ignore
+        fb.get("tokens") or frozenset()  # type: ignore
+    )
+    ov = fingerprint_overlap(fa, fb)
+    # 共享具体专名（如 DEUTZ）且整体够像、又无进展差 → 视同转载
+    if spec and sim >= 0.55 and ov >= 0.55:
+        return True
+    if spec and ov >= 0.78 and sim >= 0.48:
+        return True
+    return False
 
 
 def extract_cves(text: str) -> frozenset:
@@ -589,7 +656,12 @@ def recall_relation_candidates(
         weak_ok = follow_new and max(score, ov) >= max(0.22, floor - 0.12)
         if score < floor and ov < floor and not weak_ok:
             continue
-        if follow_new and max(score, ov) >= 0.28:
+        # 高相似优先同事件，勿因标题里有「跟进」二字就暗示 followup
+        if near_duplicate_titles(title, other_title, summary, other_sum) or max(
+            score, ov
+        ) >= 0.82:
+            hint = "maybe_same"
+        elif follow_new and max(score, ov) >= 0.28:
             hint = "maybe_followup"
         elif score >= _SIM_RATIO or ov >= 0.55:
             hint = "maybe_same"
@@ -980,6 +1052,20 @@ def dedupe_items_keep_first(
             )
             verdict = "distinct"
 
+        # 硬闸：无实质进展且近同题/同专名转载 → 强制同事件；有「已恢复/补丁已发布」等进展则保留跟进
+        if verdict == "followup" and ml:
+            has_delta = substantive_followup_delta(
+                title, mt, it.get("summary") or "", parent_sum
+            )
+            if (not has_delta) and near_duplicate_titles(
+                title, mt, it.get("summary") or "", parent_sum
+            ):
+                print(
+                    f"[去重] 近同题/无实质进展，否决跟进改同事件：「{title[:28]}」≈「{mt[:28]}」",
+                    flush=True,
+                )
+                verdict = "same_event"
+
         if verdict == "same_event" and ml:
             it["dedup_of_title"] = mt
             it["dedup_of_link"] = ml
@@ -1118,7 +1204,7 @@ def attach_followups_to_parents(
                             "title": gt,
                             "summary": (pool_sums.get(gl) or "")[:280],
                             "published": (pool_pubs.get(gl) or "")[:19],
-                            "hint": hint or "maybe_followup",
+                            "hint": hint or ("maybe_same" if sc >= 0.82 else "gray"),
                             "score": sc,
                         }
                     )
@@ -1147,15 +1233,34 @@ def attach_followups_to_parents(
                     (t for t, lk in row["candidates"] if lk == mid),
                     "",
                 )
+                parent_sum = (parent or {}).get("summary") or pool_sums.get(mid, "")
                 if entities_conflict(
                     it.get("title") or "",
                     pt,
                     it.get("summary") or "",
-                    (parent or {}).get("summary") or pool_sums.get(mid, ""),
+                    parent_sum,
                 ):
                     print(
                         f"[日报跟进] 专名冲突，跳过误挂：「{(it.get('title') or '')[:28]}」"
                         f"≠「{pt[:28]}」",
+                        flush=True,
+                    )
+                    continue
+                # 近同题且无实质进展 → 转载不是跟进
+                if (not substantive_followup_delta(
+                    it.get("title") or "",
+                    pt,
+                    it.get("summary") or "",
+                    parent_sum,
+                )) and near_duplicate_titles(
+                    it.get("title") or "",
+                    pt,
+                    it.get("summary") or "",
+                    parent_sum,
+                ):
+                    print(
+                        f"[日报跟进] 近同题，跳过误跟进：「{(it.get('title') or '')[:28]}」"
+                        f"≈「{pt[:28]}」",
                         flush=True,
                     )
                     continue

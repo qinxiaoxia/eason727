@@ -456,7 +456,8 @@ _BRIEF_SYSTEM = (
     "【bullets】5到8条。硬性：【重点关注】必须写入；【事件跟进】须写明系此前事件后续；"
     "其次实害、金融支付保险、交易中断、监管、高危漏洞。每条用完整中文句，点出「谁+发生了什么+为何要紧」，禁止整句照抄英文标题。\n"
     "【watch】0到3条，写仍未闭合、需盯防的线索。\n"
-    "【followups】0到5条，仅确有实质进展者；parent/update 必须是列表里真实标题，禁止填「原事件」「进展」等占位词。\n"
+    "【followups】0到5条，仅确有实质进展者；parent 与 update **必须逐字抄自列表中的真实标题**"
+    "（可含【跟进】前缀），禁止自行改写、概括或写「通报了/通知了」类句子。\n"
     "全文中文；CVE/产品名可英文。严禁编造列表中没有的事实。"
 )
 
@@ -1068,30 +1069,57 @@ def build_pdf_bytes(
             )
         story.append(Spacer(1, 4))
 
-    # 事件跟进：统一结构「今日进展 → 原事件」，标题尽量可点；丢弃无链/占位乱条目
+    # 事件跟进：统一「今日进展 → 原事件」；今日进展必须可点（对不上标题时按原事件反查跟进稿）
+    def _norm_title_key(s: str) -> str:
+        t = (s or "").strip().lower()
+        t = re.sub(r"^【[^】]{0,40}】", "", t)
+        t = re.sub(r"（译）|\(译\)|【译】", "", t)
+        return re.sub(r"\s+", "", t)
+
+    def _title_overlap_score(a: str, b: str) -> float:
+        na, nb = _norm_title_key(a), _norm_title_key(b)
+        if not na or not nb:
+            return 0.0
+        if na == nb or na in nb or nb in na:
+            return 1.0
+        score = 0.0
+        for n in (10, 12, 16, 20, 24):
+            if len(na) >= n and len(nb) >= n and na[:n] == nb[:n]:
+                score = max(score, n / 24.0)
+        # 专名/数字碎片：NemesIIS、Artea、CVE 等
+        toks_a = set(re.findall(r"[A-Za-z][A-Za-z0-9\-.]{2,}|\d{4,}", a or ""))
+        toks_b = set(re.findall(r"[A-Za-z][A-Za-z0-9\-.]{2,}|\d{4,}", b or ""))
+        toks_a = {t.lower() for t in toks_a if t.lower() not in {"the", "and", "for", "with"}}
+        toks_b = {t.lower() for t in toks_b if t.lower() not in {"the", "and", "for", "with"}}
+        if toks_a and toks_b:
+            inter = toks_a & toks_b
+            if inter:
+                score = max(score, 0.35 + 0.2 * min(len(inter), 3))
+        # 中文连续 4 字窗
+        cjk_a = re.findall(r"[\u4e00-\u9fff]{4,}", a or "")
+        for w in cjk_a:
+            if w in (b or ""):
+                score = max(score, 0.55)
+                break
+        return score
+
     def _resolve_art_by_title(title: str, pool: List[Dict[str, Any]]) -> Dict[str, Any]:
         t = (title or "").strip()
         if not t:
             return {}
-        tn = re.sub(r"\s+", "", t).lower()
         best = None
         best_score = 0.0
         for a in pool:
             at = (a.get("title") or a.get("title_orig") or "").strip()
             if not at:
                 continue
-            an = re.sub(r"\s+", "", at).lower()
-            if tn == an or tn in an or an in tn:
+            score = _title_overlap_score(t, at)
+            if score >= 0.99:
                 return dict(a)
-            # 短前缀重合
-            score = 0.0
-            for n in (12, 16, 20, 24):
-                if len(tn) >= n and len(an) >= n and tn[:n] == an[:n]:
-                    score = max(score, n / 24.0)
             if score > best_score:
                 best_score = score
                 best = a
-        return dict(best) if best and best_score >= 0.5 else {}
+        return dict(best) if best and best_score >= 0.45 else {}
 
     def _enrich_art(base: Dict[str, Any], title_fallback: str = "") -> Dict[str, Any]:
         art = dict(base or {})
@@ -1099,20 +1127,100 @@ def build_pdf_bytes(
         if not art.get("title"):
             art["title"] = title
         link = (art.get("link") or "").strip()
-        if link and not art.get("summary_url"):
+        if link:
             for a in articles:
                 if (a.get("link") or "") == link:
-                    art["summary_url"] = a.get("summary_url") or ""
-                    art["is_english"] = bool(a.get("is_english"))
-                    art["title_orig"] = a.get("title_orig") or a.get("title") or title
+                    if not art.get("summary_url"):
+                        art["summary_url"] = a.get("summary_url") or ""
+                    art["is_english"] = bool(a.get("is_english") or art.get("is_english"))
+                    art["title_orig"] = (
+                        art.get("title_orig")
+                        or a.get("title_orig")
+                        or a.get("title")
+                        or title
+                    )
+                    if a.get("title") and (
+                        not art.get("title")
+                        or _title_overlap_score(art.get("title") or "", a.get("title") or "") < 0.45
+                    ):
+                        # 改写句对不上时，改用库内真实标题，便于展示与点链
+                        art["title"] = a.get("title") or title
                     break
             if not art.get("summary_url"):
                 art["summary_url"] = _lookup_existing_summary_url(link, "") or ""
         return art
 
+    def _find_update_art_for_parent(
+        parent_title: str,
+        parent_link: str,
+        *,
+        prefer_title: str = "",
+    ) -> Dict[str, Any]:
+        """按原事件反查跟进稿（规则组 / is_followup 标记 / 标题相近）；绝不返回原事件本身。"""
+        pl = (parent_link or "").strip()
+        pt = (parent_title or "").strip()
+
+        def _not_parent(a: Dict[str, Any]) -> bool:
+            lk = (a.get("link") or "").strip()
+            if pl and lk and lk == pl:
+                return False
+            return True
+
+        cands: List[Dict[str, Any]] = []
+        for g in followup_groups or []:
+            gpl = (g.get("parent_link") or "").strip()
+            gpt = (g.get("parent_title") or "").strip()
+            if (pl and gpl == pl) or (
+                pt and gpt and _title_overlap_score(pt, gpt) >= 0.5
+            ):
+                for u in g.get("updates") or []:
+                    if u and _not_parent(u):
+                        cands.append(dict(u))
+        for a in articles:
+            if not a.get("is_followup"):
+                continue
+            if not _not_parent(a):
+                continue
+            of_l = (a.get("_followup_of_link") or "").strip()
+            of_t = (a.get("_followup_of_title") or "").strip()
+            if (pl and of_l == pl) or (
+                pt and of_t and _title_overlap_score(pt, of_t) >= 0.5
+            ):
+                cands.append(dict(a))
+        if not cands and prefer_title:
+            hit = _resolve_art_by_title(prefer_title, list(articles))
+            if hit and _not_parent(hit):
+                # 解析到的须像跟进稿，不能只是原事件改写
+                if hit.get("is_followup") or _title_overlap_score(
+                    prefer_title, hit.get("title") or ""
+                ) >= 0.45:
+                    cands.append(hit)
+        # 去重
+        seen_l = set()
+        uniq: List[Dict[str, Any]] = []
+        for c in cands:
+            lk = (c.get("link") or c.get("title") or "")[:180]
+            if lk in seen_l:
+                continue
+            seen_l.add(lk)
+            uniq.append(c)
+        cands = uniq
+        if not cands:
+            return {}
+        if prefer_title:
+            cands.sort(
+                key=lambda x: -_title_overlap_score(
+                    prefer_title, (x.get("title") or "")
+                )
+            )
+        for c in cands:
+            en = _enrich_art(c, c.get("title") or "")
+            if _title_href(en) and _not_parent(en):
+                return en
+        return {}
+
     fu_groups = list(followup_groups or [])
     llm_fus = list(brief.get("followups") or [])
-    # 把 LLM followups 并成与规则组相同结构（解析出链接），避免文末纯文本乱块
     pool_for_resolve = list(articles)
     for g in fu_groups:
         for u in g.get("updates") or []:
@@ -1120,6 +1228,53 @@ def build_pdf_bytes(
                 pool_for_resolve.append(u)
     merged_rows: List[Dict[str, Any]] = []
     seen_update_keys = set()
+
+    def _append_followup_row(
+        u_art: Dict[str, Any],
+        p_art: Dict[str, Any],
+        *,
+        update_title: str = "",
+        parent_title: str = "",
+    ) -> None:
+        u_art = _enrich_art(u_art, update_title)
+        p_art = _enrich_art(p_art, parent_title)
+        plink = (p_art.get("link") or "").strip()
+        # 误把原事件当成进展时，改按父事件反查
+        if plink and (u_art.get("link") or "").strip() == plink:
+            u_art = {}
+        href_u = _title_href(u_art) if u_art else ""
+        href_p = _title_href(p_art)
+        if not href_u:
+            alt = _find_update_art_for_parent(
+                p_art.get("title") or parent_title,
+                plink,
+                prefer_title=update_title or (u_art.get("title") if u_art else "") or "",
+            )
+            if alt:
+                u_art = alt
+                href_u = _title_href(u_art)
+        if not href_u or not u_art:
+            # 无独立可点进展稿 → 不展示，避免「今日进展」黑字无链或与原事件重复
+            return
+        if plink and (u_art.get("link") or "").strip() == plink:
+            return
+        uk = (u_art.get("link") or update_title or u_art.get("title") or "")[:180]
+        if not uk or uk in seen_update_keys:
+            return
+        seen_update_keys.add(uk)
+        ut = (u_art.get("title") or update_title or "").strip()
+        pt = (p_art.get("title") or parent_title or "（未匹配到原事件）").strip()
+        merged_rows.append(
+            {
+                "update_art": u_art,
+                "update_title": ut,
+                "parent_art": p_art,
+                "parent_title": pt,
+                "href_u": href_u,
+                "href_p": href_p,
+            }
+        )
+
     for g in fu_groups:
         pt = (g.get("parent_title") or "").strip()
         pl = (g.get("parent_link") or "").strip()
@@ -1135,66 +1290,43 @@ def build_pdf_bytes(
             ut = (u.get("title") or "").strip()
             if not ut:
                 continue
-            uk = (u.get("link") or ut)[:180]
-            if uk in seen_update_keys:
-                continue
-            seen_update_keys.add(uk)
-            u_art = _enrich_art(u, ut)
-            href_u = _title_href(u_art)
-            href_p = _title_href(parent_art)
-            # 进展与父事件都无链接则跳过，避免文末「有字无链」
-            if not href_u and not href_p:
-                continue
-            merged_rows.append(
-                {"update_art": u_art, "update_title": ut, "parent_art": parent_art, "parent_title": pt or "（未匹配到原事件）"}
-            )
+            _append_followup_row(_enrich_art(u, ut), parent_art, update_title=ut, parent_title=pt)
+
     for row in llm_fus[:5]:
         parent = (row.get("parent") or "").strip()
         update = (row.get("update") or "").strip()
         if not parent or not update:
             continue
-        if parent in ("原事件", "进展") or update in ("原事件", "进展"):
+        if parent in ("原事件", "进展", "今日进展") or update in (
+            "原事件",
+            "进展",
+            "今日进展",
+        ):
             continue
-        if any(parent[:16] in ((g.get("parent_title") or "")[:24]) for g in fu_groups):
+        if any(
+            _title_overlap_score(parent, g.get("parent_title") or "") >= 0.5
+            for g in fu_groups
+        ):
             continue
         u_art = _resolve_art_by_title(update, pool_for_resolve) or {"title": update}
         p_art = _resolve_art_by_title(parent, pool_for_resolve) or {"title": parent}
-        u_art = _enrich_art(u_art, update)
-        p_art = _enrich_art(p_art, parent)
-        uk = (u_art.get("link") or update)[:180]
-        if uk in seen_update_keys:
-            continue
-        href_u = _title_href(u_art)
-        href_p = _title_href(p_art)
-        if not href_u and not href_p:
-            continue
-        seen_update_keys.add(uk)
-        merged_rows.append(
-            {
-                "update_art": u_art,
-                "update_title": (u_art.get("title") or update).strip(),
-                "parent_art": p_art,
-                "parent_title": (p_art.get("title") or parent).strip(),
-            }
-        )
+        _append_followup_row(u_art, p_art, update_title=update, parent_title=parent)
 
     if merged_rows:
         story.append(p(_next_sec("事件跟进（进展 / 改进措施）"), h_s))
         for row in merged_rows[:8]:
-            ut = row["update_title"]
-            pt = row["parent_title"]
             story.append(
                 p_linked_title(
-                    ut,
-                    _title_href(row["update_art"]),
+                    row["update_title"],
+                    row.get("href_u") or _title_href(row["update_art"]),
                     bullet_s,
                     prefix="· 今日进展：",
                 )
             )
             story.append(
                 p_linked_title(
-                    pt,
-                    _title_href(row["parent_art"]),
+                    row["parent_title"],
+                    row.get("href_p") or _title_href(row["parent_art"]),
                     small_s,
                     prefix="　原事件：",
                 )

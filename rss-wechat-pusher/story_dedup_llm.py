@@ -23,12 +23,14 @@ _SYSTEM = (
     "【followup】必须同时满足：\n"
     "  1) 与所选对照稿是同一原始事件（同一主体/同一入侵或泄露或同一产品漏洞实例）；\n"
     "  2) 相对对照稿有实质进展：影响扩大、官方定性/定责、恢复运营、厂商针对该事件的加固/补丁响应等。\n"
+    "  禁止：标题实质相同/仅差【跟进】前缀或中英译名、无新事实 → 必须 same_event，绝不是 followup。\n"
+    "  例：「AI 辅助供应链攻击通过 DEUTZ 软件波及数百家组织」与英文同题转载 → same_event。\n"
     "【distinct】不同事件、不同主体，或只是主题相近——verdict=distinct 且 matched_id 置空。硬性：\n"
     "  - Mitel MiCollab 加固脚本 ≠ Anthropic 测出的 macOS/Linux/Rust 缺陷；\n"
     "  - 汇丰泄露 ≠ 渣打泄露；微软 IIS ≠ 微软 Exchange；\n"
     "  - 仅共有「漏洞/vulnerabilities/补丁/零日」等通配词 → distinct。\n\n"
     "严格：宁可 distinct，也不要把同类新闻判成 followup；"
-    "多源同事件用 same_event，不要用 followup。"
+    "多源同爆/转载/译名用 same_event；不要因为标题含「跟进」二字就判 followup。"
 )
 
 
