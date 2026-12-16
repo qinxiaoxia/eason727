@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>0security: Open-source AI security agents</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>0security: Open-source AI security agents</h1>
+<p class="meta">时间：2026-12-16 15:00<br/>来源：helpnetsecurity.com网站<br/>原文：<a href="https://www.helpnetsecurity.com/2026/12/16/0security-open-source-ai-security-agents/">https://www.helpnetsecurity.com/2026/12/16/0security-open-source-ai-security-agents/</a></p>
+<h2>中文摘要</h2>
+<p>0security 是一个开源的AI安全代理工具，旨在扫描代码、依赖项和AI应用程序中的安全漏洞，并通过创建修复请求（pull requests）来解决问题。该工具利用大型语言模型（LLMs）作为AI代理进行分析，但强调其独特的“Verified”验证流程：除了AI判断外，还会在隔离环境中运行实际测试以确认漏洞确实存在，从而避免模型自我评价的偏差。扫描过程分为快速模式匹配阶段和深度模型分析阶段，支持对大型项目进行分批处理。此外，它还能构建软件物料清单（SBOM），检查依赖包的安全性。该系统与多家主流AI服务提供商兼容，包括Anthropic、OpenAI等。</p>
+<h2>要点</h2>
+<ul>
+<li>0security是一个开源AI安全代理工具，用于自动发现并报告代码和依赖项中的安全漏洞。</li>
+<li>其核心机制是结合LLM智能分析与人工验证流程，确保‘Verified’级别的漏洞真实有效。</li>
+<li>每个漏洞都有对应的验证证据，团队可自行复现验证结果。</li>
+<li>支持多种大模型平台，推荐使用前沿模型配合原生工具调用功能以提升检测能力。</li>
+<li>已成功披露超过30个Linux内核级CVE，并设有研究人员审核机制确保报告质量。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>24岁Oracle24Shell数据库漏洞允许攻击者无需登录即可执行服务器命令</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>24岁Oracle24Shell数据库漏洞允许攻击者无需登录即可执行服务器命令</h1>
+<p class="meta">时间：2026-12-16 14:26<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/24-year-old-oracle24shell-database-flaw.html">https://thehackernews.com/2026/12/24-year-old-oracle24shell-database-flaw.html</a></p>
+<h2>中文摘要</h2>
+<p>Oracle Database存在一个已存在24年的严重安全漏洞（编号CVE-2026-127507），被安全公司Xint命名为'Oracle24Shell'。该漏洞允许攻击者在无需数据库账户的情况下，通过网络访问服务器并执行操作系统命令，其根源在于XML DB组件处理认证头的方式。受影响的版本包括19c (19.3至19.32)、21c (21.3至21.24)和23ai (23.4.0至23.26.3)。Oracle已在近期的安全更新中发布补丁，建议用户升级到指定的修复版本以防范风险。</p>
+<h2>要点</h2>
+<ul>
+<li>漏洞编号：CVE-2026-127507</li>
+<li>影响范围：Oracle 19c, 21c, 23ai 的特定版本</li>
+<li>风险等级：9.8分（满分10分），为Critical级</li>
+<li>核心问题：XML DB组件因处理认证头方式不当导致内存越界写入，可实现远程代码执行</li>
+<li>缓解措施：限制TCP 1521端口的访问，并禁用未使用的XML DB HTTP路径</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
