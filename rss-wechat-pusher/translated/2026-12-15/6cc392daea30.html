@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>【跟进】AI辅助供应链攻击通过DEUTZ软件波及数百家组织</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>【跟进】AI辅助供应链攻击通过DEUTZ软件波及数百家组织</h1>
+<p class="meta">时间：2026-12-15 16:29<br/>来源：securityaffairs.co网站<br/>原文：<a href="https://securityaffairs.com/205569/ai/ai-assisted-supply-chain-attack-hits-hundreds-of-organizations-through-deutz-software.html">https://securityaffairs.com/205569/ai/ai-assisted-supply-chain-attack-hits-hundreds-of-organizations-through-deutz-software.html</a></p>
+<h2>中文摘要</h2>
+<p>Microsoft has identified an AI-assisted supply chain attack targeting hundreds of organizations through DEUTZ AG 的官方诊断软件 SerDia 的更新程序。攻击者利用自主进攻框架（AOF），可能为 ARTEX 的变种，通过 compromised 的更新渠道分发可快速迭代的恶意脚本，窃取浏览器凭证、云凭据、SSH 密钥、VPN 配置等敏感信息。攻击在短时间内大规模扩散，微软指出该攻击标志着 AOF 在实际攻击中的显著进展。受影响系统会将窃取的数据分块传送到攻击者控制的域名。微软强调，仅凭脚本迭代和命名模式不足以证明 AI 的直接参与，需进一步调查。建议立即隔离受感染设备、清除持久化机制、轮换所有潜在泄露的凭证，并加强终端控制与认证安全。</p>
+<h2>要点</h2>
+<ul>
+<li>攻击通过篡改 DEUTZ 官方诊断软件 SerDia 的更新程序 DeutzUpdateTool.exe 实施，目标是工业设备制造商 DEUTZ AG 及其客户。</li>
+<li>攻击者使用自主进攻框架（AOF），可能为 ARTEX 衍生工具，能自主规划并执行攻击步骤，实现快速迭代恶意脚本。</li>
+<li>恶意脚本在数小时内多次更新，窃取包括浏览器密码、SSH 私钥、AWS/Git 凭据、VPN 和远程访问工具配置在内的多种敏感信息。</li>
+<li>攻击利用启动项和组策略实现持久化，数据被分批发送至攻击者控制的 deutz-diagnose[.]de 域名。</li>
+<li>微软建议立即隔离受感染设备、清除持久化组件、轮换所有可能泄露的凭证，并加强应用控制和多因素认证以降低风险。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
