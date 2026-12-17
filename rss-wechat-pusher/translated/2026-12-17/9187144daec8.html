@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Redis工程师账号遭入侵，CI密钥面临泄露风险</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Redis工程师账号遭入侵，CI密钥面临泄露风险</h1>
+<p class="meta">时间：2026-12-17 09:17<br/>来源：www.yijinglab.com<br/>原文：<a href="https://www.stepsecurity.io/blog/redis-ci-account-compromise-timeline">https://www.stepsecurity.io/blog/redis-ci-account-compromise-timeline</a></p>
+<h2>中文摘要</h2>
+<p>2026年12月14日，攻击者利用两名Redis工程师的GitHub账户对Redis的CI/CD系统发动了攻击。攻击者在9个主要仓库中推送了27次提交，这些提交引入了一个用于泄露密钥的CI工作流，并在其他仓库中执行了类似操作。该事件于12月16日被披露，专家已建议将所有相关密钥视为已泄露。攻击者的工作流在部分仓库中仍处于注册状态，但其创建和删除的运行记录已被清除。攻击者通过未受保护的环境变量窃取了AWS密钥、GitHub App密钥、PyPI令牌等敏感信息。幸运的是，截至目前，尚未发现由此次攻击释放的恶意软件或篡改的包签名文件。</p>
+<h2>要点</h2>
+<ul>
+<li>攻击者使用两个被入侵的Redis工程师账户，在多个CI仓库中植入恶意工作流以窃取密钥。</li>
+<li>恶意代码成功访问并试图泄露包括AWS、GitHub App、PyPI和Docker Hub在内的多种凭证。</li>
+<li>虽然攻击者尝试上传恶意软件，但目前没有证据表明任何新的恶意构建或已签名的包文件已被发布。</li>
+<li>受影响的包签名密钥（5431 8FA4...）自2026年12月8日起未更新，应立即采取措施防止后续供应链攻击。</li>
+<li>关键教训：必须为敏感环境设置分支规则和审查机制，并监控非默认分支上的CI运行历史。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

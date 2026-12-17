@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>黑客利用CVSS 10.0的SAP NetWeaver漏洞攻击特权账户</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>黑客利用CVSS 10.0的SAP NetWeaver漏洞攻击特权账户</h1>
+<p class="meta">时间：2026-12-16 18:24<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/hackers-exploit-cvss-100-sap-netweaver.html">https://thehackernews.com/2026/12/hackers-exploit-cvss-100-sap-netweaver.html</a></p>
+<h2>中文摘要</h2>
+<p>根据网络安全公司Onapsis的报告，攻击者正在积极利用一个已修补的、严重性评分为10.0（CVSS）的SAP NetWe Weaver漏洞（CVE-2026-120017），专门针对特权账户进行攻击。该漏洞存在于SAP NetWeaver AS ABAP和ABAP平台中，其根本原因是在特定配置下未充分验证传入的认证断言，导致未经身份验证的攻击者可以伪造SAML 2.0认证响应，从而以任何ABAP用户的身份登录，包括系统管理员等高权限账户。由于此漏洞可能导致整个系统的完全沦陷，并可能影响到其他连接的系统，因此风险极高。在2026年12月中旬，即补丁发布一个月后，研究人员观察到了这种有针对性的攻击活动。攻击者通过自动化工具向目标系统的Assertion Consumer Service (ACS)发送伪造的SAML响应，这些响应未签名且不对应先前的认证请求，旨在冒充如DDIC和SAP*等标准特权用户。目前尚未发现公开的通用扫描器利用此漏洞，表明攻击者使用了专为此漏洞编写的定制化工具。</p>
+<h2>要点</h2>
+<ul>
+<li>攻击者正在利用SAP NetWeaver中的一个严重性评分为10.0的认证绕过漏洞（CVE-2026-120017），专门针对特权账户进行攻击。</li>
+<li>该漏洞允许未经身份验证的攻击者伪造SAML 2.0认证响应，以任意ABAP用户身份登录，包括系统管理员等高权限账户。</li>
+<li>攻击活动始于2026年12月中旬，距SAP发布补丁仅一个月，表明攻击者迅速开发并使用了针对性的专用工具。</li>
+<li>成功利用此漏洞可能导致整个SAP系统被攻陷，并可能危及与之相连的其他系统。</li>
+<li>安全厂商Onapsis建议组织监控对ACS或ICF服务的突发SAML POST请求、审计日志中异常的特权账户登录以及潜在的权限变更行为。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
