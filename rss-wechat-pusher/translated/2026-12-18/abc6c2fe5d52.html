@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Node.js 26 中的严重 JSON.parse 漏洞可能导致未经身份验证的远程代码执行</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Node.js 26 中的严重 JSON.parse 漏洞可能导致未经身份验证的远程代码执行</h1>
+<p class="meta">时间：2026-12-18 03:48<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/critical-nodejs-26-jsonparse-flaw-could.html">https://thehackernews.com/2026/12/critical-nodejs-26-jsonparse-flaw-could.html</a></p>
+<h2>中文摘要</h2>
+<p>Node.js 官方发布紧急安全通告，披露了其最新版本 Node.js 26 中一个危急级别的内存损坏漏洞（CVE-2026-143945）。该漏洞存在于内置的 `JSON.parse()` 函数中，攻击者可利用精心构造的恶意 JSON 数据在未认证的情况下远程执行代码或导致服务器崩溃。此问题源于 V8 引擎中的 use-after-free 类型缺陷，在处理特定深度嵌套的非法 JSON 时发生。</p>
+<h2>要点</h2>
+<ul>
+<li>漏洞编号：CVE-2026-143945，严重程度评分为 9.8（满分 10）。</li>
+<li>受影响版本：所有 Node.js 26.x 版本，需升级至 26.15.1 或更高版本；Node.js 22 和 24 LTS 版本不受影响。</li>
+<li>风险场景：攻击者需直接访问服务端点且无反向代理保护，公开报告的利用链已成功实现代码执行。</li>
+<li>修复方案：立即升级并重启所有受影响的 Node.js 进程，包括容器环境；项目未提供临时缓解措施。</li>
+<li>背景信息：该漏洞已在上游 V8 引擎于 2026 年 10 月 1 日修复，并通过 backport 方式集成到 26.15.1 版本中。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Barracuda邮件安全网关遭零日攻击</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Barracuda邮件安全网关遭零日攻击</h1>
+<p class="meta">时间：2026-12-18 09:02<br/>来源：www.yijinglab.com<br/>原文：<a href="https://trust.barracuda.com/security/cve-2026-151754">https://trust.barracuda.com/security/cve-2026-151754</a></p>
+<h2>中文摘要</h2>
+<p>Barracuda 发布紧急安全公告，披露其邮件安全网关（ESG）存在一个未认证的命令注入漏洞（CVE-2026-151754）。该漏洞允许攻击者在无需有效凭证的情况下，通过操纵设备日志来执行任意代码，并可能获取设备root权限、安装恶意文件并清除日志。此漏洞影响所有9.4.x、9.3.x和9.2.x版本的ESG，但9.1.x及更早版本因不再受支持而无法获得补丁，建议升级至9.4.0.033版本。Barracuda已发布安全补丁BNSF-40690，并提醒用户立即应用以防止进一步利用。</p>
+<h2>要点</h2>
+<ul>
+<li>CVE-2026-151754：Barracuda Email Security Gateway (ESG) 存在未认证的命令注入漏洞，严重性为“关键”（CVSS评分9.2）。</li>
+<li>攻击者可利用该漏洞在无需登录的情况下执行任意代码，可能导致设备完全被控、持久化后门植入及日志篡改。</li>
+<li>受影响的产品包括 ESG 9.4.x、9.3.x 和 9.2.x 版本，需及时应用补丁 BNSF-40690；9.1.x 及以下版本需升级到 9.4.0.033。</li>
+<li>Barracuda 已向部分客户通报潜在入侵情况，建议客户检查是否存在异常文件或任务，并联系技术支持确认设备状态。</li>
+<li>强烈建议限制ESG管理界面的网络访问范围，并启用自动更新功能以确保系统安全。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

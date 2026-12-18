@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>黑客利用 Barracuda 高危漏洞劫持邮件安全网关并清除日志</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>黑客利用 Barracuda 高危漏洞劫持邮件安全网关并清除日志</h1>
+<p class="meta">时间：2026-12-17 16:36<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/hackers-exploit-critical-barracuda-flaw.html">https://thehackernews.com/2026/12/hackers-exploit-critical-barracuda-flaw.html</a></p>
+<h2>中文摘要</h2>
+<p>黑客利用Barracuda Email Security Gateway (ESG) 设备中的一个关键漏洞（CVE-2026-151754，CVSS评分9.2）进行攻击，成功获取设备root权限、安装恶意文件并清除日志。该漏洞为命令注入缺陷，允许未经身份验证的远程攻击者通过访问设备的Web界面执行操作系统命令。受影响的设备包括所有低于9.4.0.033版本的ESG固件。Barracuda已发布补丁，并确认存在针对有限数量设备的利用活动。由于此漏洞不涉及邮件内容过滤功能，因此其他产品不受影响。专家建议立即应用补丁或限制Web接口仅对受信任网络开放以降低风险。</p>
+<h2>要点</h2>
+<ul>
+<li>黑客利用Barracuda ESG设备中的关键命令注入漏洞（CVE-2026-151754）进行攻击，实现未授权的远程代码执行和root权限获取。</li>
+<li>攻击者可借此漏洞在设备上安装持久性恶意文件并删除日志记录，从而掩盖其踪迹。</li>
+<li>所有低于9.4.0.033版本的ESG固件均受影响，厂商已提供相应补丁，但旧版设备无法获得官方修复。</li>
+<li>受影响设备需升级至9.4.0.033或更高版本，且升级后可能需要重新训练邮件处理配置。</li>
+<li>安全机构提醒用户检查是否存在异常文件、任务及日志缺失等迹象，并及时联系技术支持。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

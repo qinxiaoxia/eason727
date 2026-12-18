@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Harness实现容器镜像加固自动化，加速零日漏洞修复</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Harness实现容器镜像加固自动化，加速零日漏洞修复</h1>
+<p class="meta">时间：2026-12-17 16:43<br/>来源：helpnetsecurity.com网站<br/>原文：<a href="https://www.helpnetsecurity.com/2026/12/17/harness-hardened-images-security-testing-agent/">https://www.helpnetsecurity.com/2026/12/17/harness-hardened-images-security-testing-agent/</a></p>
+<h2>中文摘要</h2>
+<p>Harness推出了Hardened Images功能，旨在通过自动化容器镜像加固来加速零日漏洞的修复。随着每年新增的CVE数量激增（2026年已超过10万个），安全团队面临巨大压力。Harness的解决方案通过提供经Cosign签名、带有SBOM和构建溯源信息的安全基座镜像，并结合自动化工具链，帮助企业将应用服务迁移到这些更安全的镜像上，从而显著减少攻击面。该平台能在新漏洞披露后24小时内提供补丁镜像，并自动为所有受影响的服务生成经过验证的更新请求，使客户能够在几分钟内响应零日威胁。</p>
+<h2>要点</h2>
+<ul>
+<li>Harness推出Hardened Images功能，利用自动化迁移和验证，帮助企业快速响应日益增长的零日漏洞威胁。</li>
+<li>新发布的硬化镜像包含1600多个基础镜像，其中700多个符合FIPS标准，所有镜像均从源码构建并附带SBOM及构建证明。</li>
+<li>平台提供Map、Migrate和Maintain三步流程：自动识别现有镜像使用情况、自动化生成并测试Dockerfile变更、在发现新漏洞时自动生成验证后的修复PR。</li>
+<li>Harness内部已全面采用此方案，自2026年10月起完成513次迁移，对Java4Shell等重大漏洞的响应时间缩短至6小时以内，开发人员工作量减少90%。</li>
+<li>作为Akrites项目成员，Harness致力于提前与开源软件维护者合作，在漏洞公开前就构建并测试修复版本，为客户争取关键的时间优势。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

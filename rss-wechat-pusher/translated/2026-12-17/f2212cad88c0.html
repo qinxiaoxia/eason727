@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Probing for AI Tooling: MCP Scans and AI-Named SSH Logins &amp;#x5b;Guest Diary&amp;#x5d;, (Thu, Dec 17th)</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Probing for AI Tooling: MCP Scans and AI-Named SSH Logins &amp;#x5b;Guest Diary&amp;#x5d;, (Thu, Dec 17th)</h1>
+<p class="meta">时间：2026-12-17 19:41<br/>来源：isc.sans.edu网站<br/>原文：<a href="https://isc.sans.edu/diary/rss/33596">https://isc.sans.edu/diary/rss/33596</a></p>
+<h2>中文摘要</h2>
+<p>安全研究人员Mishal Thomas通过部署在卡塔尔和Azure UAE North的两个DShield蜜罐，收集了2026年8月21日至11月11日期间针对Model Context Protocol (MCP) 的探测数据。这些MCP服务器是AI助手调用工具和读取数据源的关键接口，因此成为攻击目标。数据显示，在短短三个月内，来自877个IP地址的2969次请求表明，对MCP的扫描活动正在大规模进行。研究发现，Infrawatch公司是主要的扫描者，其46个IP地址发起了超过一半的请求；另一个名为Reposify的公司则倾向于发送完整的协议握手信息。此外，还发现了43个无法归因到已知扫描器的来源，它们的行为更像是秘密文件（如mcp.json）扫描器，专门寻找可能包含访问令牌的配置文件，这表明攻击者可能正试图定位和利用AI应用的凭证。</p>
+<h2>要点</h2>
+<ul>
+<li>研究人员在两个月内记录到2,969次针对AI通信协议MCP的探测请求，来源自877个IP地址，表明此类扫描活动日益普遍且活跃。</li>
+<li>主要扫描行为由两家公司主导：Infrawatch负责大部分路径扫描（GET请求），而Reposify则专注于发送完整的MCP协议消息（握手）。</li>
+<li>存在一个未被识别的43个IP地址的群体，它们的行为模式与传统服务扫描不同，更像在主动搜索名为'mcp.json'等特定配置文件，暗示其目标可能是获取AI应用的敏感凭证。</li>
+<li>MCP相关配置文件的扫描范围不断扩大，新出现的路径如'/junie/mcp.json'表明攻击者持续更新其探测列表以适应新兴AI工具。</li>
+<li>部分未识别的扫描者使用了带有Claude、GPTBot等AI标识的User-Agent头，但这并非可靠的溯源依据，因为该头信息可被任意客户端设置。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
