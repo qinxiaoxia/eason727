@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>VMware 四个严重漏洞可能导致虚拟机逃逸并在主机上执行任意代码</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>VMware 四个严重漏洞可能导致虚拟机逃逸并在主机上执行任意代码</h1>
+<p class="meta">时间：2026-12-18 13:18<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/four-critical-vmware-flaws-could-enable.html">https://thehackernews.com/2026/12/four-critical-vmware-flaws-could-enable.html</a></p>
+<h2>中文摘要</h2>
+<p>Broadcom近期发布更新，修复了影响VMware ESX、vCenter、Workstation、Fusion和Remote Console等产品的13个安全漏洞。其中最严重的是四个CVSS评分为9.3的临界漏洞，可能导致虚拟机逃逸并执行任意代码。这些漏洞主要存在于虚拟硬件组件中：CVE-2026-149556是SVGA设备中的堆越界内存访问漏洞；CVE-2026-149557和CVE-2026-149558分别涉及共享文件夹功能和VMXNET3网络适配器；而CVE-2026-149568则允许攻击者通过特制链接进行远程代码执行。此外，还存在一个高危的“重新解析点滥用”漏洞（CVE-2026-149559），可被虚拟机内的非管理员用户利用来读写宿主机文件系统。同时，一个命令注入漏洞（CVE-2026-149565）也可能导致vCenter服务器被攻破。</p>
+<h2>要点</h2>
+<ul>
+<li>Broadcom发布了针对VMware多款产品的13个安全补丁，包括ESX、vCenter、Workstation、Fusion和Remote Console。</li>
+<li>共发现四个CVSS评分为9.3的临界漏洞，可能引发虚拟机逃逸并执行宿主操作系统上的任意代码。</li>
+<li>关键漏洞包括：CVE-2026-149556（SVGA设备）、CVE-2026-149557（9PFS共享文件夹）、CVE-2026-149558（VMXNET3网络适配器）及CVE-2026-149568（特制链接）。</li>
+<li>其他已修复的漏洞还包括高危的CVE-2026-149559（HGFS共享文件夹滥用）和CVE-2026-149565（vCenter SMB命令注入）。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
