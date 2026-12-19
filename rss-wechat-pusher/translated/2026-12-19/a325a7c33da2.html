@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>谷歌发现无需多路径TCP即可触发Linux内核严重漏洞的新方法</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>谷歌发现无需多路径TCP即可触发Linux内核严重漏洞的新方法</h1>
+<p class="meta">时间：2026-12-19 15:23<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/google-finds-new-way-to-trigger.html">https://thehackernews.com/2026/12/google-finds-new-way-to-trigger.html</a></p>
+<h2>中文摘要</h2>
+<p>Google Project Zero的研究员Jann Horn发现了一种无需依赖Multipath TCP (MPTCP)即可触发Linux内核关键漏洞的新方法。该漏洞（CVE-2026-98432）是一个存在于TCP代码中的使用后释放（use-after-free）缺陷，自内核版本4.4起存在，对未打补丁的系统构成威胁。尽管MPTCP曾被认为是主要的攻击途径，但此前已有警告指出其并非唯一方式。Horn的研究表明，即使在禁用MPTCP的情况下，通过利用网络接口卡的接收侧缩放（RSS）特性，一个连接也可能被多个处理器核心同时处理，从而触发这个竞态条件。他的实验是在特定条件下进行的，旨在证明理论上的可能性，并非实际可行的攻击。</p>
+<h2>要点</h2>
+<ul>
+<li>Google研究者发现新方法可绕过MPTCP限制，直接通过普通TCP连接触发Linux内核严重漏洞CVE-2026-98432。</li>
+<li>该漏洞为使用后释放类型，影响范围广，任何接受IPv4 TCP连接且未打补丁的系统均可能受影响。</li>
+<li>先前已知的攻击路径依赖于Multipath TCP，但Anthropic和Go安全团队等机构已警告此漏洞不专属于MPTCP。</li>
+<li>Red Hat也指出，即使禁用了MPTCP，其企业版发行版仍易受攻击。</li>
+<li>专家认为，由于该漏洞等级高达CVSS 9.8分，及时应用官方发布的内核修复补丁是当前唯一的有效防御措施。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
