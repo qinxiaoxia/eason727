@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>思科、梭子鱼边缘设备高危漏洞遭攻击</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>思科、梭子鱼边缘设备高危漏洞遭攻击</h1>
+<p class="meta">时间：2026-12-19 02:38<br/>来源：darkreading.com网站<br/>原文：<a href="https://www.darkreading.com/perimeter/max-severity-cisco-barracuda-edge-device-flaws-under-attack">https://www.darkreading.com/perimeter/max-severity-cisco-barracuda-edge-device-flaws-under-attack</a></p>
+<h2>中文摘要</h2>
+<p>网络安全公司CISA已将Cisco和Barracuda两家公司的边缘设备严重漏洞列入其已知被利用漏洞（KEV）清单。这些漏洞允许未经身份验证的攻击者以root权限远程执行代码，目前已被实际利用。其中一个Cisco漏洞（CVE-2026-131524）源于内部缓冲区处理不当，CVSS评分为最高级10分；另一个Barracuda漏洞（CVE-2026-151754）则因邮件日志解释存在未认证命令执行缺陷，评分为9.2分。两者均存在于网络边界设备上，且均无需登录即可被利用，可能导致设备完全沦陷。</p>
+<h2>要点</h2>
+<ul>
+<li>多个安全机构警告称，Cisco Secure Firewall和Barracuda Email Security Gateway的两个高危漏洞正被攻击者利用。</li>
+<li>这两个漏洞（CVE-2026-131524和CVE-2026-151754）均为未经身份验证的、可导致root级别远程代码执行的严重问题，分别影响VPN服务器和邮件网关。</li>
+<li>尽管漏洞成因不同，但都属于边缘设备，并且均已加入CISA的已知被利用漏洞（KEV）清单。</li>
+<li>对于受影响的用户，厂商建议立即升级到修复版本：Cisco推荐更新至Secure Firewall ASA和FTD软件，Barracuda则提供BNSF-40690补丁并要求过期版本用户升级至9.4.0.033。</li>
+<li>专家指出，快速打补丁是关键，但必须结合更广泛的安全策略，因为攻击可能在补丁发布前或系统已受感染时发生。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
