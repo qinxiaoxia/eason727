@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>虚假面试致1Password数据泄露</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>虚假面试致1Password数据泄露</h1>
+<p class="meta">时间：2026-12-18 22:31<br/>来源：securityweek.com网站<br/>原文：<a href="https://www.securityweek.com/fake-job-interview-led-to-1password-data-breach/">https://www.securityweek.com/fake-job-interview-led-to-1password-data-breach/</a></p>
+<h2>中文摘要</h2>
+<p>1Password披露了一起数据泄露事件，该事件源于一次伪造的招聘面试。攻击者通过向一名开发者发送虚假工作邀约，在其个人设备上植入恶意代码，从而窃取了GitHub CLI OAuth令牌，并利用该令牌访问公司内部代码库。在2026年11月17日至19日期间，攻击者下载了源代码并推送了恶意代码至后端服务，导致部分客户数据被泄露。此次攻击被认为可能是AI辅助的，因为其行为表现出高速度、重复性以及使用特定用户代理等特征。尽管存在安全漏洞，但攻击者并未获取用户的保险柜数据。</p>
+<h2>要点</h2>
+<ul>
+<li>攻击始于一个伪造的欧洲金融科技公司的假面试，诱导开发者在个人设备上运行包含恶意代码的代码仓库。</li>
+<li>攻击者利用被盗的GitHub CLI OAuth token进入公司GitHub环境，下载多个代码仓库，并推送恶意代码触发生产部署。</li>
+<li>攻击者随后利用AWS服务账户密钥和GitHub App私钥扩大权限，从数据库中提取了包括姓名、邮箱、SRP验证器在内的客户信息。</li>
+<li>1Password指出，由于其策略未阻止设备开放远程会话、Linux设备缺乏完整安全工具集以及标签保护规则存在漏洞，使得此次攻击成为可能。</li>
+<li>公司已采取措施加固安全，包括要求所有敏感资源访问设备安装完整的安全工具包，并限制对特定分支的标签创建与修改权限。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

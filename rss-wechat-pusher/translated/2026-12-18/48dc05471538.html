@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>GitLab 19.7为代理驱动的软件开发新增防护措施</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>GitLab 19.7为代理驱动的软件开发新增防护措施</h1>
+<p class="meta">时间：2026-12-18 18:40<br/>来源：helpnetsecurity.com网站<br/>原文：<a href="https://www.helpnetsecurity.com/2026/12/18/gitlab-19-7-new-capabilities/">https://www.helpnetsecurity.com/2026/12/18/gitlab-19-7-new-capabilities/</a></p>
+<h2>中文摘要</h2>
+<p>GitLab 发布了 GitLab 19.7 版本，引入了超过270项新功能，旨在为日益普及的AI代理驱动软件开发提供保障。该版本强调在提升开发效率的同时，通过治理、安全和成本控制来降低风险。核心更新包括：一个名为“Skill Analyzer”的新工具，用于扫描和移除代码生成代理可能包含的恶意指令；一种新的“标准”AI代码审查级别，可更深入地检测可能导致生产环境故障的破坏性变更；以及一个全新的GitLab Secret Scanning引擎，能以更高的准确率和速度发现并报告泄露的凭据。</p>
+<h2>要点</h2>
+<ul>
+<li>**风险治理与成本管控**：平台领导者现在可以为每个团队设置AI使用的上限（如每日预算），并通过中央仪表板统一管理所有代理的技能文件，防止潜在风险扩散。</li>
+<li>**增强的安全扫描能力**：新发布的Secret Scanning引擎比旧版多发现了86%的假阳性，并且处理速度提升了380%，帮助团队更快识别并修复泄露的秘密。</li>
+<li>**更智能的代码审查**：新增的“Standard”代码审查级别能够追踪变更的影响范围，提前发现跨服务的破坏性变化，其准确度比原有的“Lite”级别高出70%。</li>
+<li>**供应链风险管理**：支持导入第三方CycloneDX格式的软件物料清单(SBOM)，以便在单一界面中评估依赖项风险并与已知漏洞数据库匹配。</li>
+<li>**工作流集成与自动化**：GitLab for Slack现已全面上线，允许用户在Slack中直接创建GitLab任务；同时提供了针对漏洞进行批量自动分类和修复的自定义配置功能。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
