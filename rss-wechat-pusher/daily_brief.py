@@ -299,41 +299,27 @@ def _apply_workbuddy_to_summary_urls(articles: List[Dict[str, Any]]) -> None:
 
 
 def _batch_translate_titles(titles: List[str]) -> Dict[str, str]:
-    """批量译标题，返回 {原文: 中文}。Qwen-MT 逐条译；其它模型一次 JSON。"""
-    from llm_utils import call_llm_with_fallback, get_llm_providers, is_mt_model
+    """批量把外文标题改写成通顺中文，返回 {原文: 中文}。走对话模型，不用机翻。"""
+    from llm_utils import call_llm_with_fallback, get_llm_providers
 
     titles = [t.strip() for t in titles if (t or "").strip()]
-    providers = get_llm_providers("translate")
+    providers = get_llm_providers("default")
     if not titles or not providers:
         return {}
     titles = titles[:40]
-    use_mt = any(is_mt_model(m) for _, _, m in providers)
-
-    if use_mt:
-        out: Dict[str, str] = {}
-        for src in titles:
-            raw = call_llm_with_fallback(
-                [{"role": "user", "content": src}],
-                max_tokens=256,
-                purpose="translate",
-            )
-            zh = (raw or "").strip()
-            if zh and re.search(r"[\u4e00-\u9fff]", zh):
-                out[src] = zh
-        print(f"[每日要点] 批量译标题成功 {len(out)}/{len(titles)} (mt)", flush=True)
-        return out
 
     numbered = "\n".join(f"{i}. {t}" for i, t in enumerate(titles, 1))
     system = (
-        "你是网安资讯标题翻译。用户给出编号的英文标题列表。"
+        "你是网络安全值班编辑。用户给出编号的外文标题列表（英文、日文、韩文等）。"
         "只输出 JSON 对象：{\"1\":\"中文标题\",\"2\":\"中文标题\"}，键为编号字符串。"
-        "每条译成简洁通顺的简体中文；专有名词可保留英文；不要解释。"
+        "每条改写成通顺的简体中文新闻标题：意译重写，禁止逐词机翻和翻译腔。"
+        "写清主体和发生了什么；CVE、产品名、厂商名可保留；不要解释。"
     )
     raw = call_llm_with_fallback(
         [{"role": "user", "content": numbered}],
         max_tokens=min(80 * len(titles) + 200, 2500),
         system=system,
-        purpose="translate",
+        purpose="default",
     )
     if not raw:
         print("[每日要点] 批量译标题失败（LLM 无返回，可能额度不足）", flush=True)

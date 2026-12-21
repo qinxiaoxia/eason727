@@ -101,7 +101,7 @@ FreeBuf 会对部分**云主机出口 IP**返回 `405 Not Allowed`。脚本已�
 | `LLM_API_KEY` | 通义千问 / DeepSeek 等 API Key |
 | `LLM_BASE_URL` | 如 `https://dashscope.aliyuncs.com/compatible-mode/v1`（通义） |
 | **`LLM_MODELS_JSON`** | **推荐**：分类/摘要等多模型回退，如 `["qwen-plus","qwen-turbo"]` |
-| **`LLM_TRANSLATE_MODELS_JSON`** | **标题翻译专用**，推荐 `["qwen-mt-flash"]`（通义翻译模型；勿把 mt 填进上面的 MODELS，分类会坏） |
+| **`LLM_TRANSLATE_MODELS_JSON`** | 可选。标题改写现走对话模型 `qwen-plus`（写成通顺中文，不用 `qwen-mt-*` 直译） |
 | `VULN_PUSH_FILTER` | 可选，`0` 关闭漏洞推送收紧（默认开启：常用栈/办公/中间件才推；高危词 alone 不够） |
 | `VULN_COMPONENT_WHITELIST` | 可选，逗号追加组件词，如 `php,spring,某核心系统` |
 | `LLM_MODEL` | 单模型时用，如 `qwen-plus`（与 `LLM_MODELS_JSON` 二选一即可；都配时优先 JSON 列表） |

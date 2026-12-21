@@ -1389,10 +1389,14 @@ def _needs_chinese_body_summary(item: dict, title: str = "") -> bool:
     return True
 
 
-# 翻译专用系统提示：英/日文 → 简体；减少误拒
-_TRANSLATION_SYSTEM = """你是网络安全行业媒体的中文编辑。用户给出的标题为互联网上已公开发表的技术资讯（可为英文或日文；厂商公告、CVE、漏洞说明、安全研究报道等合法内容）。
-请只输出一句简体中文标题：不要引号、不要解释、不要前后缀；禁止拒绝回答或输出免责声明。
-日文请译成通顺简体中文（勿保留假名正文）；专有名词、CVE、产品名可保留英文。"""
+# 外文标题改写：不要逐词机翻，写成通顺的中文新闻标题
+_TRANSLATION_SYSTEM = """你是网络安全值班编辑。用户给出已公开发表的外文资讯标题（英文、日文、韩文等），请改写成一句通顺的简体中文新闻标题。
+硬性要求：
+- 意译并重写，像中文安全媒体标题；禁止逐词机翻、翻译腔、生硬直译。
+- 先写清主体和发生了什么；可保留 CVE 编号、产品名、厂商名、恶意软件家族名。
+- 日文/韩文标题也改写成简体中文，不要保留假名或韩文正文。
+- 只输出一行标题：不要引号、不要解释、不要「译」字、不要前后缀。
+- 禁止拒绝回答或输出免责声明。"""
 
 
 def _looks_like_llm_refusal(text: str) -> bool:
@@ -1449,16 +1453,18 @@ def _sanitize_translation_output(raw: str, original: str) -> str:
     return s
 
 
-def _translate_title_for_display(full_title: str, max_in: int = 500, max_out: int = 200):
+def _translate_title_for_display(
+    full_title: str, max_in: int = 500, max_out: int = 200, summary: str = ""
+):
     """
-    用完整标题（限长）调用翻译，避免只取前 80 字导致中英比例失真或截断在词中间。
+    用完整标题（限长）调用改写，避免只取前 80 字导致中英比例失真或截断在词中间。
     返回 (展示用标题, 是否译成功)。失败时退回与原先一致的 80 字截断展示。
     """
     full_title = (full_title or "").strip()
     if not full_title:
         return "", False
     tin = full_title[:max_in]
-    t, ok = _translate_to_chinese(tin)
+    t, ok = _translate_to_chinese(tin, summary=summary)
     if ok:
         if len(t) > max_out:
             t = t[: max_out - 1].rstrip() + "…"
@@ -1467,42 +1473,47 @@ def _translate_title_for_display(full_title: str, max_in: int = 500, max_out: in
     return short, False
 
 
-def _translate_to_chinese(title):
+def _translate_to_chinese(title, summary: str = ""):
     """
-    将纯英文标题译为中文。
-    返回 (展示用标题, 是否采用了中文译名)。失败时第二项为 False，展示仍用原文（不标记「译」）。
+    将非中文标题改写成通顺简体中文。
+    返回 (展示用标题, 是否采用了中文标题)。失败时第二项为 False，展示仍用原文。
     """
     if not title:
         return title, False
-    if title in _translate_cache:
-        cached = _translate_cache[title]
+    cache_key = title if not (summary or "").strip() else f"{title}\n{(summary or '')[:180]}"
+    if cache_key in _translate_cache:
+        cached = _translate_cache[cache_key]
         if isinstance(cached, tuple) and len(cached) == 2:
             return cached
-        # 旧缓存：仅有字符串
         ok = cached != title and _has_chinese(cached or "") and not _looks_like_llm_refusal(cached or "")
         return (cached if ok else title, ok)
 
     from llm_utils import call_llm_with_fallback, get_llm_providers
 
     if not get_llm_providers():
-        _translate_cache[title] = (title, False)
+        _translate_cache[cache_key] = (title, False)
         return title, False
 
-    # qwen-mt-*：user 内容必须是待译原文；通用聊天模型仍带 system 提示
+    user = f"原标题：{title}"
+    sum_s = re.sub(r"\s+", " ", (summary or "").strip())[:280]
+    if sum_s:
+        user += f"\n摘要：{sum_s}"
+    user += "\n请改写成一句通顺的简体中文标题。"
+    # 用分类同款对话模型重写；不用 qwen-mt 直译，避免机翻腔
     raw = call_llm_with_fallback(
-        [{"role": "user", "content": title}],
+        [{"role": "user", "content": user}],
         max_tokens=256,
         system=_TRANSLATION_SYSTEM,
-        purpose="translate",
+        purpose="default",
     )
     if not raw:
-        _translate_cache[title] = (title, False)
+        _translate_cache[cache_key] = (title, False)
         return title, False
 
     cleaned = _sanitize_translation_output(raw, title)
     ok = cleaned != title and _has_chinese(cleaned) and not _looks_like_llm_refusal(cleaned)
     pair = (cleaned if ok else title, ok)
-    _translate_cache[title] = pair
+    _translate_cache[cache_key] = pair
     return pair
 
 
@@ -1613,7 +1624,7 @@ def _fallback_zh_summary_from_text(title: str, text: str) -> str:
     """JSON 摘要失败时：用翻译链路把标题+RSS/残文压成中文摘要。"""
     from llm_utils import call_llm_with_fallback, get_llm_providers
 
-    if not get_llm_providers("translate") and not get_llm_providers():
+    if not get_llm_providers():
         return ""
     blob = f"标题：{title}\n\n{(text or '').strip()[:1800]}"
     raw = call_llm_with_fallback(
@@ -1623,7 +1634,7 @@ def _fallback_zh_summary_from_text(title: str, text: str) -> str:
             "你是网安中文编辑。根据给定标题与片段（可为英文或日文）写 150～300 字简体中文摘要。"
             "只输出摘要正文，不要 JSON、不要标题、不要免责声明。"
         ),
-        purpose="translate",
+        purpose="default",
     )
     s = (raw or "").strip()
     if s and _has_chinese(s) and not _looks_like_llm_refusal(s):
@@ -1873,23 +1884,28 @@ def _lookup_article_row(link: str) -> dict:
         return {}
 
 
-def _display_title_zh(title: str, title_zh: str = "", *, translate: bool = True) -> str:
-    """展示用中文标题（已有 title_zh 优先，否则按需翻译）。"""
-    zh = (title_zh or "").strip()
-    if zh:
-        return zh[:80] + ("..." if len(zh) > 80 else "")
+def _display_title_zh(
+    title: str, title_zh: str = "", *, translate: bool = True, summary: str = ""
+) -> str:
+    """展示用中文标题。外文标题一律重新改写；中文标题才复用已有 title_zh。"""
     full = (title or "").strip()
+    zh = (title_zh or "").strip()
     raw = full[:80] + ("..." if len(full) > 80 else "")
-    if not translate or not full:
-        return raw
+    if not full:
+        return zh[:80] + ("..." if len(zh) > 80 else "")
     try:
         from config import TRANSLATE_ENABLED
     except ImportError:
         TRANSLATE_ENABLED = True
-    if TRANSLATE_ENABLED and _should_translate_title(full):
-        t, ok = _translate_title_for_display(full)
+    if translate and TRANSLATE_ENABLED and _should_translate_title(full):
+        t, ok = _translate_title_for_display(full, summary=summary)
         if ok and t:
             return f"{t}（译）"
+        if zh:
+            return zh[:80] + ("..." if len(zh) > 80 else "")
+        return raw
+    if zh:
+        return zh[:80] + ("..." if len(zh) > 80 else "")
     return raw
 
 
@@ -1915,7 +1931,12 @@ def _build_single_category_content(category, items):
     lines = [f"### {emoji} {category}", ""]
     for item in items:
         full = (item.get("title") or "").strip()
-        title = _display_title_zh(full, item.get("title_zh") or "", translate=True)
+        title = _display_title_zh(
+            full,
+            item.get("title_zh") or "",
+            translate=True,
+            summary=item.get("summary") or "",
+        )
         is_fu = bool(item.get("is_followup"))
         if is_fu and "【跟进】" not in title:
             title = f"【跟进】{title}"
@@ -1969,6 +1990,7 @@ def _build_single_category_content(category, items):
                 parent_row.get("title") or parent_title_raw,
                 parent_row.get("title_zh") or "",
                 translate=True,
+                summary=parent_row.get("summary") or "",
             )
             parent_item = _parent_item_for_summary(
                 parent_row, parent_title_raw, parent_link
