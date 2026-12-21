@@ -195,6 +195,8 @@ VULN_PUSH_FILTER = os.getenv("VULN_PUSH_FILTER", "1").strip().lower() not in (
 # WATCHLIST_LLM=0 可关闭模型抬升
 # 推送门闩 LLM 终裁（规则粗筛后）：
 #   VULN_PUSH_LLM=0          关闭漏洞推送模型终裁
+#   VULN_CLASSIFY_LLM=0      关闭「是否真是漏洞通告」分类终裁（默认开；研究/侧信道只降不抬）
+#   CAMPUS_CONTEST_LLM=0     关闭大学生/校园赛事模型兜底剔除（默认开）
 #   MAJOR_INCIDENT_LLM=0     关闭重大事件口径模型终裁（默认开；规则过后再终裁降级，不抬升）
 #   SOFT_PUSH_LLM=0          关闭软类例外（国家/AI/赛事）模型终裁
 # WATCHLIST_FILTER=0 关闭；WATCHLIST_GLOBAL=0 退回仅港内地；WATCHLIST_EXTRA_KEYWORDS 追加

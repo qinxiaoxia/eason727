@@ -110,6 +110,8 @@ FreeBuf 会对部分**云主机出口 IP**返回 `405 Not Allowed`。脚本已�
 | `STORY_DEDUP_RECALL_SIM` | 可选，召回相似度下限，默认 `0.35`（宁多送模型） |
 | `WATCHLIST_LLM` | 可选，`0` 关闭「全球银行/博彩」模型抬升（默认开；规则未命中时补判） |
 | `VULN_PUSH_LLM` | 可选，`0` 关闭漏洞推送模型终裁（默认开） |
+| `VULN_CLASSIFY_LLM` | 可选，`0` 关闭「是否真是漏洞通告」分类终裁（默认开；研究/侧信道只降不抬） |
+| `CAMPUS_CONTEST_LLM` | 可选，`0` 关闭大学生/校园赛事模型兜底剔除（默认开） |
 | `MAJOR_INCIDENT_LLM` | 可选，`0` 关闭重大事件口径模型终裁（默认开；规则过后再降级，不抬升） |
 | `SOFT_PUSH_LLM` | 可选，`0` 关闭软类例外（国家/AI/赛事）模型终裁（默认开） |
 | `WEWE_RSS_URL` | 你的 WeWe RSS 地址，如 `https://eason727.zeabur.app` |

@@ -210,11 +210,11 @@ def _exclude_noise_items(conn, items):
             continue
         st = item.get("source_type") or _source_type_for_feed_url(item.get("source_url") or "")
         reason = exclusion_reason(author, title, summary, st)
-        # 已分类为赛事但仍含校园主体 → 再拦一道
-        if not reason and (item.get("category") or "") == "网安赛事资讯":
-            from classifier import is_campus_competition
+        # 规则未点名校园时，赛事类或像赛事的稿再走模型兜底
+        if not reason:
+            from classifier import should_block_campus_contest
 
-            if is_campus_competition(title, summary):
+            if should_block_campus_contest(title, summary, item.get("category") or ""):
                 reason = "校园赛事"
         if reason:
             batch.append((link, title, reason, author, item.get("source_url") or "", item.get("published_str") or "", now))
@@ -2268,6 +2268,33 @@ def main():
         )
         conn.commit()
         print(f"规则剔除噪声 {skipped_noise} 条（不入库、不分类）", flush=True)
+
+    # 分类后：网安赛事若涉及高校/大学生，模型兜底剔除（不入库）
+    if all_new:
+        from classifier import should_block_campus_contest
+
+        kept_new = []
+        campus_batch = []
+        campus_now = datetime.now().isoformat()
+        for row in all_new:
+            link, title, summary, category, incident_priority, author, feed_url, published_str, source_type = row
+            if should_block_campus_contest(title, summary, category or ""):
+                campus_batch.append(
+                    (link, title, "校园赛事", author, feed_url, published_str, campus_now)
+                )
+                processed_links.add(link)
+                continue
+            kept_new.append(row)
+        if campus_batch:
+            conn.executemany(
+                """INSERT OR IGNORE INTO excluded
+                   (link, title, reason, author, source_url, published_str, excluded_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                campus_batch,
+            )
+            conn.commit()
+            print(f"分类后剔除校园/大学生赛事 {len(campus_batch)} 条（不入库）", flush=True)
+        all_new = kept_new
 
     known = set(known_meta.keys())
 

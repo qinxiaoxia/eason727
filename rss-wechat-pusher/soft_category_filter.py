@@ -122,6 +122,13 @@ def should_push_soft_category_rule(
         return True, "过滤关闭"
 
     blob = f"{title or ''}\n{summary or ''}"
+    try:
+        from classifier import is_campus_competition
+
+        if is_campus_competition(title or "", summary or ""):
+            return False, "校园/大学生赛事不推"
+    except Exception:
+        pass
     for pat in _extra_patterns():
         if pat.search(blob):
             return True, f"命中额外关键词: {pat.pattern}"
@@ -190,7 +197,7 @@ def soft_exception_llm_batch(items: Sequence[dict]) -> Dict[str, str]:
         "Spring/Nginx/MySQL/AD/VPN 厂商等）相关安全资讯；\n"
         "  - （仅当分类为 AI*）划时代重大 AI 产业或安全事件；\n"
         "  - （仅当分类为网安赛事）全国/国际顶级赛。\n"
-        "【push=false】必须降级：游戏/书店/医疗影像等普通企业站库、执法捣毁勒索基础设施、"
+        "【push=false】必须降级：高校/大学生/校园相关赛事；游戏/书店/医疗影像等普通企业站库、执法捣毁勒索基础设施、"
         "间谍软件产业链八卦、一般意见文、小众 App/插件、与上述赛道无关的日常资讯。\n"
         "雀巢等零售品牌若明确影响收银/交易可 true（交易口径）；纯娱乐/消费泄密 false。\n"
         "拿不准 → push=false。"
@@ -222,8 +229,18 @@ def filter_timed_items_for_soft_categories(
     """
     keep: List[dict] = []
     skip: List[dict] = []
+    try:
+        from classifier import should_block_campus_contest
+    except Exception:
+        should_block_campus_contest = None  # type: ignore
     for it in items:
         cat = it.get("category") or ""
+        title = it.get("title") or ""
+        summary = it.get("summary") or ""
+        if should_block_campus_contest and should_block_campus_contest(title, summary, cat):
+            skip.append({**it, "_soft_skip_reason": "校园/大学生赛事不推"})
+            print(f"[软推送] 校园/大学生赛事不推: {title[:48]}", flush=True)
+            continue
         if cat not in DIGEST_ONLY_CATEGORIES:
             keep.append(it)
             continue
@@ -249,7 +266,8 @@ def filter_timed_items_for_soft_categories(
         still_skip: List[dict] = []
         for it in skip:
             lk = (it.get("link") or "").strip() or str(id(it))
-            if lk in boosted:
+            campus_blocked = (it.get("_soft_skip_reason") or "") == "校园/大学生赛事不推"
+            if (not campus_blocked) and lk in boosted:
                 keep.append({**it, "_soft_skip_reason": "", "_watchlist_reason": boosted[lk]})
                 print(
                     f"[软推送] LLM第一优先级抬升企微: {(it.get('title') or '')[:48]}",
@@ -269,7 +287,8 @@ def filter_timed_items_for_soft_categories(
             still2: List[dict] = []
             for it in skip:
                 lk = (it.get("link") or "").strip() or str(id(it))
-                if lk in exc:
+                campus_blocked = (it.get("_soft_skip_reason") or "") == "校园/大学生赛事不推"
+                if (not campus_blocked) and lk in exc:
                     keep.append({**it, "_soft_skip_reason": "", "_soft_llm": exc[lk]})
                     print(
                         f"[软推送] LLM例外抬升企微: {(it.get('title') or '')[:48]}",

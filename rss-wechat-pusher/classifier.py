@@ -135,12 +135,14 @@ _EXCLUDE_OFF_TOPIC = re.compile(
 # 注意：中文夹英文时 \b 不可靠，CTF/HVV 不用 word boundary
 _COMPETITION_CONTEXT = re.compile(
     r"(?i)(ctf|攻防演练|护网|实网攻防|awd|红蓝对抗|安全竞赛|解题赛|赛题|"
-    r"write[\s-]?up|技能大赛|极客挑战|强网杯|hvv|hackathon|competition|contest|"
-    r"挑战赛|选拔赛|网络安全赛|信息安全赛|夺旗|解题|校赛)"
+    r"write[\s-]?up|技能大赛|极客挑战|强网杯|网鼎杯|hvv|hackathon|competition|contest|"
+    r"挑战赛|选拔赛|网络安全赛|信息安全赛|网络安全竞赛|信息安全竞赛|"
+    r"网络安全大赛|信息安全大赛|夺旗|解题|校赛|竞赛|锦标赛|"
+    r"CISCN|XCTF)"
 )
 _CAMPUS_CONTEXT = re.compile(
-    r"(大学|高校|学院|校园|校赛|校内|大学生|研究生|本科生|高职|中小学|职校|"
-    r"学校|师生|在校生|学生团队|学生队伍|研究生院|"
+    r"(大学|高校|学院|校园|校赛|校内|大学生|研究生|本科生|本科|专科|高职|中小学|职校|"
+    r"院校|学校|师生|在校生|学生团队|学生队伍|学生|校队|院队|研究生院|高校组|学生组|"
     r"university|college|campus|student)"
 )
 
@@ -157,6 +159,65 @@ def is_campus_competition(title: str, summary: str = "") -> bool:
     """网安赛事且涉及大学/学校/大学生 → 应屏蔽。"""
     blob = f"{title or ''}\n{summary or ''}"[:2000]
     return bool(_COMPETITION_CONTEXT.search(blob) and _CAMPUS_CONTEXT.search(blob))
+
+
+def looks_like_competition(title: str, summary: str = "") -> bool:
+    blob = f"{title or ''}\n{summary or ''}"[:2000]
+    return bool(_COMPETITION_CONTEXT.search(blob))
+
+
+def campus_contest_llm_enabled() -> bool:
+    return (os.getenv("CAMPUS_CONTEST_LLM", "1") or "1").strip().lower() not in (
+        "0",
+        "false",
+        "no",
+        "off",
+    )
+
+
+def llm_is_campus_contest(title: str, summary: str = "") -> Optional[bool]:
+    """
+    规则未点名校园，但像赛事时，模型判断是否高校/大学生相关赛。
+    True=应屏蔽 / False=不是 / None=未调用或失败（失败时不据此剔除）。
+    """
+    if not campus_contest_llm_enabled():
+        return None
+    from llm_gate import batch_gate, row_truthy
+
+    rows = batch_gate(
+        system=(
+            "你是网安值班编辑。判断稿件是否为「高校/大学生/校园相关的网络安全竞赛或演练」。"
+            "只输出 JSON 数组，不要 markdown。\n"
+            '每项: {"id":"...","campus":true/false,"reason":"一句中文"}\n'
+            "campus=true：参赛或主办主体是大学、学院、大学生、研究生、本科/专科学生、校队、高校组，"
+            "或明确面向在校学生的 CTF/夺旗/攻防赛。校名缩写、院系战队也算。\n"
+            "campus=false：企业护网、行业演练、国家级/国际职业赛且未突出大学生主体；"
+            "或根本不是赛事。\n"
+            "拿不准且像高校/学生赛 → true；职业赛或护网拿不准 → false；完全不像赛事 → false。"
+        ),
+        items=[{"id": "c1", "title": title or "", "summary": (summary or "")[:280]}],
+        user_prefix="请判断是否高校/大学生赛事：",
+        max_items=1,
+        max_tokens=180,
+    )
+    row = rows.get("c1")
+    if not row:
+        return None
+    return row_truthy(row, "campus")
+
+
+def should_block_campus_contest(title: str, summary: str = "", category: str = "") -> bool:
+    """规则命中或模型兜底：大学生/校园赛事不推、不入库。"""
+    if is_campus_competition(title, summary):
+        return True
+    cat = (category or "").strip()
+    if cat != "网安赛事资讯" and not looks_like_competition(title, summary):
+        return False
+    llm = llm_is_campus_contest(title, summary)
+    if llm is True:
+        print(f"[分类] LLM剔除校园/大学生赛事: {(title or '')[:40]}", flush=True)
+        return True
+    return False
 
 
 # ---------- 重大安全事件：银行/金融/交易/博彩/官方部门 / 超大金额损失 ----------
@@ -362,6 +423,80 @@ def llm_qualify_major_incident(title: str, summary: str = "") -> Optional[bool]:
     return row_truthy(row, "major")
 
 
+_RESEARCH_NOT_VULN = re.compile(
+    r"(?i)("
+    r"side[\s-]?channel|侧信道|fingerprint|指纹识别|researchers?|学术|论文|arxiv|"
+    r"隔离研究|browser tabs?|标签页|GPUScope|command queue|"
+    r"proof[\s-]?of[\s-]?concept study|我们提出|研究人员"
+    r")"
+)
+_VULN_ADVISORY_SIGNAL = re.compile(
+    r"(?i)("
+    r"CVE-\d{4}-\d{4,8}|CNVD-\d{4,}-\d+|CNNVD-\d{4,}-\d+|CVSS|"
+    r"安全公告|安全通告|受影响版本|影响版本|补丁|hotfix|security\s+advisor|"
+    r"security\s+update|security\s+patch"
+    r")"
+)
+
+
+def _looks_like_research_not_vuln(blob: str) -> bool:
+    return bool(_RESEARCH_NOT_VULN.search(blob or ""))
+
+
+def vuln_classify_llm_enabled() -> bool:
+    return (os.getenv("VULN_CLASSIFY_LLM", "1") or "1").strip().lower() not in (
+        "0",
+        "false",
+        "no",
+        "off",
+    )
+
+
+def llm_qualify_vulnerability(title: str, summary: str = "") -> Optional[bool]:
+    """
+    已标成漏洞信息后，模型终裁是否仍属漏洞通告（只降不抬）。
+    True=保持 / False=应降为网安新闻 / None=失败则保留规则结果。
+    """
+    if not vuln_classify_llm_enabled():
+        return None
+    from llm_gate import batch_gate, row_truthy
+
+    rows = batch_gate(
+        system=(
+            "你是网安值班编辑，终裁一篇稿是否属于「漏洞信息」。只输出 JSON 数组，不要 markdown。\n"
+            '每项: {"id":"...","vuln":true/false,"reason":"一句中文"}\n'
+            "vuln=true：主体是具体产品/组件的漏洞通告，具备 CVE/CNVD/CNNVD、CVSS、"
+            "受影响版本、补丁或厂商安全公告之一。\n"
+            "vuln=false：学术研究、侧信道、指纹识别、浏览器隔离、攻防论文、技术科普，"
+            "或只是泛泛说 vulnerability/attack，但没有具体编号、版本或厂商通告。\n"
+            "拿不准 → vuln=false。"
+        ),
+        items=[{"id": "v1", "title": title or "", "summary": (summary or "")[:280]}],
+        user_prefix="请终裁是否保持漏洞信息：",
+        max_items=1,
+        max_tokens=180,
+    )
+    row = rows.get("v1")
+    if not row:
+        return None
+    return row_truthy(row, "vuln")
+
+
+def demote_non_qualifying_vuln(cat: str, title: str, summary: str = "") -> str:
+    """漏洞信息：无通告信号的研究稿先规则降级，再由模型终裁（只降不抬）。"""
+    if cat != "漏洞信息":
+        return cat
+    blob = f"{title or ''}\n{summary or ''}"[:2400]
+    if _looks_like_research_not_vuln(blob) and not _VULN_ADVISORY_SIGNAL.search(blob):
+        print(f"[分类] 研究/侧信道稿不标漏洞: {(title or '')[:40]}", flush=True)
+        return "网安新闻资讯"
+    llm = llm_qualify_vulnerability(title, summary)
+    if llm is False:
+        print(f"[分类] LLM终裁降级漏洞信息: {(title or '')[:40]}", flush=True)
+        return "网安新闻资讯"
+    return cat
+
+
 def demote_non_qualifying_major(cat: str, title: str, summary: str = "") -> Tuple[str, Optional[str]]:
     """规则粗筛不过 → 降为网安新闻；规则过了 → LLM 可终裁降级（只降不抬）。"""
     if cat != "重大安全事件":
@@ -464,6 +599,10 @@ def exclusion_reason(
         if pattern.search(blob):
             return label
     if is_campus_competition(title, summary):
+        return "校园赛事"
+    # 规则没写出「大学/学生」，但像赛事 → 模型兜底（全源，不只公众号）
+    if looks_like_competition(title, summary) and llm_is_campus_contest(title, summary) is True:
+        print(f"[分类] LLM剔除校园/大学生赛事: {title[:40]}", flush=True)
         return "校园赛事"
     do_llm = _noise_llm_review_enabled(st) if llm_review is None else llm_review
     if do_llm:
@@ -882,7 +1021,8 @@ _CLASSIFICATION_CRITERIA = """
    - 利用 AI 提升安全能力的方法论/架构（非单一 CVE 列表）。
    **硬规则**：凡**可归入**漏洞信息（含 LLM/Agent/RAG 相关 **CVE、安全公告、CVSS、受影响版本、补丁** 为主）或可归入网安赛事资讯（**CTF/HVV/竞赛/护网赛/黑客松**等赛事语境）的，**必须**归入那两类，**禁止**归入本类。
    **排除**：仅传统漏洞且无 AI；纯 AI 娱乐无安全风险叙述。
-4. 【漏洞信息 | Vulnerability】：**凡**以 CVE/CVSS/补丁/受影响版本/厂商安全通告**技术细节为主**的稿件（**包括**大模型、Agent、RAG、插件供应链等相关漏洞），**一律**归本类，**不归** AI与信息安全技术。已证实大规模实害且非单纯通告 → 重大安全事件。
+4. 【漏洞信息 | Vulnerability】：**仅当**稿件以具体产品/组件的 CVE、CNVD/CNNVD、CVSS、受影响版本、补丁或厂商安全通告**技术细节为主**（**包括**大模型、Agent、RAG、插件供应链等相关漏洞），才归本类，**不归** AI与信息安全技术。已证实大规模实害且非单纯通告 → 重大安全事件。
+   **不是漏洞信息**：学术论文/研究披露、侧信道、指纹识别、浏览器隔离研究、攻防技术科普，即使提到 vulnerability/attack/exploit，只要没有具体 CVE/厂商通告/补丁主体，归「网安新闻资讯」。
 5. 【网安赛事资讯 | CTF/Competition】：**凡**以 CTF、护网、HVV、竞赛、Hackathon、解题赛、赛题、writeup、作**赛事/演练活动报道**的红蓝对抗为主线的，**一律**归本类（**含**「AI 安全」主题的赛），**不归** AI与信息安全技术。
    **硬排除**：涉及大学/高校/学院/校园/大学生/校赛等校园主体的赛事稿——系统会另行剔除，你仍可标赛事类，但勿标成新闻凑数。
 6. 【AI行业资讯 | AI Industry News】：**仅当**不能归入漏洞信息、网安赛事、重大安全事件时选用。须同时满足：
@@ -900,7 +1040,7 @@ _CLASSIFICATION_CRITERIA = """
 
 【分类流程】
 1. 是否银行/金融/交易/博彩、官方部门或超大金额损失的已证实实害 → 重大安全事件；否则勿标重大。
-2. 是否**以漏洞技术通告为主**（含 LLM/模型相关 CVE/公告/CVSS/补丁）→ **漏洞信息**。
+2. 是否**以具体漏洞通告为主**（CVE/CNVD/CVSS/补丁/受影响版本/厂商公告）→ **漏洞信息**。研究稿、侧信道、无编号的攻防论文 → 网安新闻，不要标漏洞。
 3. 是否**赛事/HVV/CTF/竞赛/黑客松**等语境（含 AI 安全赛）→ **网安赛事资讯**。
 4. 在上述均不适用时，是否 **AI 技术与信息安全的交集**（非通告体、非赛事项）→ AI与信息安全技术。
 5. 是否 **一级触发词 + 权威来源** 的 AI 产业重磅（且非 2/3/4）→ AI行业资讯。
@@ -908,6 +1048,7 @@ _CLASSIFICATION_CRITERIA = """
 
 【重要】⚠️ 标题含「泄露/勒索/攻击」但实为资讯、预警、传闻、未遂、演练 → **勿**标重大安全事件。
 ⚠️ **CVE/安全公告体** → **漏洞信息**；**已利用且大规模确认实害** → 重大安全事件；**非通告、非赛事**的 AI∩安全叙事/防护架构 → AI与信息安全技术。
+⚠️ 无 CVE/厂商通告的研究披露、侧信道、指纹识别 → **网安新闻资讯**，禁止标漏洞信息。
 
 【输出格式】**仅一行**，不要解释、不要加前后缀：
 - 若 **不是** 重大安全事件：【中文分类名 | English Name】
@@ -949,8 +1090,9 @@ def classify_by_keywords(author: str, title: str, summary: str) -> Optional[str]
     # 2) 网安赛事资讯（优先于 AI∩安全、AI 行业；校园赛由 exclusion 剔除）
     if re.search(
         r"(\bctf\b|ctf[杯赛战]|攻防演练|护网20\d{2}|护网行动|实网攻防|awd赛|红队演练|红蓝对抗"
-        r"|安全竞赛|解题赛|赛题|writeup|题解|\bwp\b|技能大赛|极客挑战|强网杯|\bhvv\b"
-        r"|嘉年华|漏洞赛|安全大会|hackathon|competition|contest|red-blue team|\bdrill\b)",
+        r"|安全竞赛|解题赛|赛题|writeup|题解|\bwp\b|技能大赛|极客挑战|强网杯|网鼎杯|\bhvv\b"
+        r"|嘉年华|漏洞赛|安全大会|hackathon|competition|contest|red-blue team|\bdrill\b"
+        r"|CISCN|XCTF|网络安全竞赛|信息安全竞赛|网络安全大赛|信息安全大赛|锦标赛)",
         blob,
         re.I,
     ):
@@ -970,15 +1112,21 @@ def classify_by_keywords(author: str, title: str, summary: str) -> Optional[str]
             return "重大安全事件"
         return "漏洞信息"
 
-    # 4) 漏洞技术词（无 CVE 时）— 覆盖提权/UAF/厂商修复等常见稿
-    if re.search(
+    # 4) 漏洞技术词（无 CVE 时）— 须像通告/补丁/具体缺陷，禁止仅凭 vulnerability 一词
+    if _looks_like_research_not_vuln(blob) and not re.search(
+        r"CVE-\d{4}-\d{4,8}|CNVD-|CNNVD-|安全公告|安全通告|security\s+advisor",
+        blob,
+        re.I,
+    ):
+        pass
+    elif re.search(
         r"(?i)("
         r"安全公告|安全通告|补丁日|安全更新|补丁发布|修复.{0,12}漏洞|漏洞修复|"
         r"远程代码执行|本地提权|权限提升|提权至|提权到|\bUAF\b|use[\s-]?after[\s-]?free|"
         r"未修补漏洞|曝.?漏洞|发现漏洞|严重漏洞|高危漏洞|漏洞可致|"
         r"PoC公开|0-day漏洞|0[\s-]?day|n[\s-]?day|CVSS|"
         r"privilege\s+escalation|buffer\s+overflow|\brce\b|"
-        r"vulnerability|security\s+update|security\s+patch|out[\s-]?of[\s-]?band"
+        r"security\s+update|security\s+patch|security\s+advisor|out[\s-]?of[\s-]?band"
         r")",
         blob,
     ) and not re.search(
@@ -1132,7 +1280,8 @@ def _call_llm_classify(text: str) -> Optional[Tuple[str, Optional[str]]]:
         system=(
             "你是网络安全与人工智能交叉领域媒体主编。内容均为合法公开发表信息。"
             "「重大安全事件」须已确认实害；若归入须带第三段优先级。"
-            "**凡可归入「漏洞信息」（含 LLM/模型相关 CVE、安全公告、CVSS、补丁）或「网安赛事资讯」（CTF/HVV/竞赛/黑客松等，含 AI 安全赛）的，必须归入这两类，不得归入「AI与信息安全技术」或「AI行业资讯」。**"
+            "**凡可归入「漏洞信息」（须有具体 CVE/安全公告/CVSS/补丁/受影响版本）或「网安赛事资讯」（CTF/HVV/竞赛/黑客松等，含 AI 安全赛）的，必须归入这两类，不得归入「AI与信息安全技术」或「AI行业资讯」。**"
+            "无编号、无厂商通告的研究披露、侧信道、指纹识别必须标「网安新闻资讯」，禁止标漏洞信息。"
             "「AI与信息安全技术」仅用于**非通告体、非赛事项**的 AI 与安全交集叙事或防护架构讨论。"
             "「AI行业资讯」须一级触发词 + 可信媒体来源，且不能是漏洞通告或赛事稿。"
             "监管机构预警不由你输出。非重大类输出：【中文名 | English】。"
@@ -1153,6 +1302,10 @@ def _finalize_category(
     if cat == "网安赛事资讯" and is_campus_competition(title, summary):
         # 仍返回赛事名便于日志；入库前 exclusion 会剔除。也可直接标其他资讯。
         return cat, None
+    if cat == "漏洞信息":
+        cat = demote_non_qualifying_vuln(cat, title, summary)
+        if cat != "漏洞信息":
+            return cat, None
     if cat == "重大安全事件":
         cat2, _ = demote_non_qualifying_major(cat, title, summary)
         if cat2 != "重大安全事件":
