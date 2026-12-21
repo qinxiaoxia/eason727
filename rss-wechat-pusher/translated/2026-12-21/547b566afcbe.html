@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>你的浏览器标签页可通过GPU相互监视</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>你的浏览器标签页可通过GPU相互监视</h1>
+<p class="meta">时间：2026-12-21 14:00<br/>来源：helpnetsecurity.com网站<br/>原文：<a href="https://www.helpnetsecurity.com/2026/12/21/research-gpu-side-channel-attack/">https://www.helpnetsecurity.com/2026/12/21/research-gpu-side-channel-attack/</a></p>
+<h2>中文摘要</h2>
+<p>研究人员开发了一种名为GPUScope的浏览器攻击技术，可利用GPU共享特性让一个网页标签页监视另一个标签页正在访问的网站或视频内容。该攻击通过JavaScript实现，在Chrome、Safari和Firefox浏览器中均有效。其原理是利用不同网页在GPU任务队列中的执行延迟差异，结合机器学习模型识别出目标页面内容。由于GPU由所有标签页共享，攻击者可通过频繁提交微小图形任务并测量响应时间来推断信息。尽管浏览器已对计时功能进行限制以防范Spectre漏洞，但GPUScope仍能有效运作。目前三大浏览器厂商已确认风险但暂无紧急修复计划。防御建议包括限制第三方脚本和广告代码的执行权限、避免打开不可信页面，以及未来可能引入GPU任务调用配额机制。研究团队还表示将公开攻击代码以便推动解决方案制定。</p>
+<h2>要点</h2>
+<ul>
+<li>GPUScope利用GPU任务调度延迟差异实现跨标签页监控</li>
+<li>攻击在Chrome、Safari、Firefox中均有效且难以通过VPN阻止</li>
+<li>准确率约90%识别网站，需约30秒识别YouTube视频</li>
+<li>浏览器厂商承认风险但优先处理其他漏洞暂不修复</li>
+<li>建议措施包括限制第三方脚本、关闭可疑标签页及未来增加GPU调用权限控制</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
