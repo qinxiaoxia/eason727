@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>How One Script Turned Thousands of Honeypot Events Into Attack Observations &amp;#x5b;Guest Diary&amp;#x5d;, (Mon, Dec 21st)</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>How One Script Turned Thousands of Honeypot Events Into Attack Observations &amp;#x5b;Guest Diary&amp;#x5d;, (Mon, Dec 21st)</h1>
+<p class="meta">时间：2026-12-21 20:07<br/>来源：isc.sans.edu网站<br/>原文：<a href="https://isc.sans.edu/diary/rss/33644">https://isc.sans.edu/diary/rss/33644</a></p>
+<h2>中文摘要</h2>
+<p>在一次网络安全实习中，作者面临从海量日志（包括DShield传感器的Web、SSH、Telnet和防火墙日志）中识别威胁活动的挑战。手动分析效率低下且容易遗漏关键信息，例如时间戳格式不一（Web日志为本地时间，Cowrie蜜罐日志为UTC）。为解决这些问题，作者与AI助手协作开发了一款名为'hunt.py'的脚本工具，并通过四步工作流进行高效分析：1) 'top'模式快速筛选出高活跃IP；2) 'ip'模式深入调查特定IP的行为；3) 'r2s'模式追踪攻击者意图的升级过程；4) 'cowrie'模式对蜜罐数据进行精细化审查。该工具帮助发现了多个重要事件，如利用React2Shell漏洞(CVE-2025-55182)的远程命令执行和Mirai僵尸网络使用默认密码进行暴力破解的活动。文章最后提供了防御建议并强调了自定义分析工具在安全学习和实践中带来的价值。</p>
+<h2>要点</h2>
+<ul>
+<li>手动分析大量蜜罐日志效率低，难以发现有价值的攻击行为。</li>
+<li>开发了'hunt.py'脚本以自动化处理多源日志，统一转换为UTC时间，并提供详细请求内容。</li>
+<li>通过四步工作流成功识别了利用React2Shell漏洞的攻击、攻击者意图升级及Mirai僵尸网络活动。</li>
+<li>研究揭示了AuthRandom配置可能导致虚假的“登录失败”记录，掩盖了实际的shell逃逸尝试。</li>
+<li>文章为分析师和防御者提供了实用的日志分析方法和针对已知漏洞（如React2Shell）及老旧Botnet（如Mirai）的应对建议。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

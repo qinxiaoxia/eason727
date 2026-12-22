@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Attackers Run Malicious Code in Gemini CLI and Other Builds via Unmerged Pull Requests</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Attackers Run Malicious Code in Gemini CLI and Other Builds via Unmerged Pull Requests</h1>
+<p class="meta">时间：2026-12-21 20:21<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/attackers-run-malicious-code-in-gemini.html">https://thehackernews.com/2026/12/attackers-run-malicious-code-in-gemini.html</a></p>
+<h2>中文摘要</h2>
+<p>近期，研究人员发现多起针对开源项目的恶意攻击事件。攻击者利用未被合并的Pull Request（PR）在GitHub Actions、Vercel和Netlify等CI/CD环境中运行恶意代码，影响了Gemini CLI、Genesis、tRPC等多个知名项目。攻击手法包括修改构建脚本以窃取API密钥和环境变量，并将加密数据上传至攻击者控制的地址。安全公司SafeDep和StepSecurity通过分析公开的GitHub记录还原了攻击过程，发现攻击者使用多个匿名账户快速创建并关闭大量PR，其中一次行动涉及20个PR，成功在9个项目中执行了恶意脚本。由于所有上传的数据均使用攻击者私钥加密，因此其具体内容无法从外部验证。部分项目如nodejs.org确认未发生秘密泄露，但其他项目尚未作出公开回应。另有一波类似的攻击发生在次日，同样采用了相同的策略。</p>
+<h2>要点</h2>
+<ul>
+<li>攻击者通过未合并的Pull Request在CI/CD流水线中执行恶意代码，影响Gemini CLI、Genesis、tRPC等项目。</li>
+<li>攻击手段包括篡改构建命令以窃取GEMINI_API_KEY等敏感信息，并通过加密方式上传到攻击者服务器。</li>
+<li>研究人员通过分析GitHub公开记录，追踪到两次主要攻击活动，分别由两个匿名账户发起，共涉及超过30个Pull Requests。</li>
+<li>尽管GitHub已对`pull_request_target`触发器进行限制以防范此类攻击，但攻击者仍利用其他工作流机制绕过防护。</li>
+<li>受影响项目对此次事件的披露方式存在不同态度，部分团队表示未造成实际危害，但整体安全风险仍需警惕。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
