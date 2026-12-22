@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>安全研究揭示Google Messages漏洞可远程执行代码</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>安全研究揭示Google Messages漏洞可远程执行代码</h1>
+<p class="meta">时间：2026-12-22 02:09<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/researcher-chains-rcs-attachment-flaw.html">https://thehackernews.com/2026/12/researcher-chains-rcs-attachment-flaw.html</a></p>
+<h2>中文摘要</h2>
+<p>安全研究人员Gabriele Digregorio发现并演示了一种针对Google Messages应用的复杂漏洞利用链，可导致零点击（无需用户交互）的原生代码执行。该攻击利用了RCS消息功能中附件处理的一个路径遍历漏洞作为入口点，允许攻击者将恶意文件写入应用私有存储空间。通过操纵应用用于垃圾信息过滤的内部设置文件，攻击者可以迫使应用在下次启动时加载其植入的恶意代码。该利用链随后通过TinyScheme解释器和堆内存损坏漏洞来执行任意的原生程序，从而完全控制Google Messages进程。尽管此攻击需要特定条件（如工作中的RCS账户、特定的Android版本），并且在测试中并非总是可靠，但研究人员认为它具有成为持久后门的风险。谷歌已根据报告奖励了5000美元，并在后续更新中修复了相关漏洞。</p>
+<h2>要点</h2>
+<ul>
+<li>研究人员发现了一个复杂的漏洞利用链，可在Google Messages中实现零点击原生代码执行。</li>
+<li>攻击始于一个路径遍历漏洞，允许攻击者将恶意文件保存到应用私有存储的指定位置之外。</li>
+<li>通过篡改内部设置文件，攻击者能引导应用在重启时加载其植入的恶意代码。</li>
+<li>该利用链依赖于TinyScheme解释器和堆内存损坏漏洞来执行任意程序。</li>
+<li>谷歌已在后续版本中修复了所有相关漏洞，并向研究人员支付了5000美元奖励。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
