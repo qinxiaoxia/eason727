@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>AI编程代理可能引入已知漏洞软件包 安全工具可拦截风险安装</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>AI编程代理可能引入已知漏洞软件包 安全工具可拦截风险安装</h1>
+<p class="meta">时间：2026-12-22 14:30<br/>来源：helpnetsecurity.com网站<br/>原文：<a href="https://www.helpnetsecurity.com/2026/12/22/ai-agent-package-installs-danger/">https://www.helpnetsecurity.com/2026/12/22/ai-agent-package-installs-danger/</a></p>
+<h2>中文摘要</h2>
+<p>随着AI编程代理在代码开发中应用增多，其自动安装第三方软件包时可能引入安全漏洞的风险也日益突出。研究人员发现，多个主流AI代理（包括Claude Code）在未受监管的情况下会安装已知存在安全问题的依赖包。例如，在一项测试中，AI代理被指示安装一个旧版boto3库，该库本身看似安全，但其深层依赖的一个urllib3版本却存在漏洞。为了应对这一风险，来自卡塔尔计算研究所有限公司的一对研究人员开发了一种名为nlip-dehsguard的安全工具。该工具能在安装前分析完整的依赖树，并与公开的安全数据库进行比对，从而阻止恶意或有漏洞的包被安装。测试结果显示，该工具成功拦截了所有危险的安装请求。然而，该工具并非万能，它主要针对PyPI上的Python包，无法检测新出现的、尚未被报告的恶意软件，也无法识别嵌入脚本中的安装命令。因此，开发者必须意识到，当使用AI代理时，最终责任仍在自己身上。</p>
+<h2>要点</h2>
+<ul>
+<li>AI编程代理可能在不知情的情况下安装包含已知漏洞的软件包，这些漏洞可能位于依赖树的第二层甚至更深层次。</li>
+<li>研究人员开发了一个名为nlip-dehsguard的免费开源工具，可以在安装前检查整个依赖关系并拦截危险包。</li>
+<li>测试表明，该工具能有效阻止所有由AI代理发出的高危安装指令，但在面对新出现的、未被记录的威胁时效果有限。</li>
+<li>当前的自动化审查模式（如Claude Code的auto mode）只能部分阻止外部来源的恶意包，且无法阻止从公共恶意列表中重复下载已被下架的包。</li>
+<li>开发者应明确其使用的AI代理是否有类似nlip-dehsguard的安全机制，并了解一旦检查失败是否仍允许安装。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
