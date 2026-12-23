@@ -313,7 +313,7 @@ def _batch_translate_titles(titles: List[str]) -> Dict[str, str]:
         "你是网络安全值班编辑。用户给出编号的外文标题列表（英文、日文、韩文等）。"
         "只输出 JSON 对象：{\"1\":\"中文标题\",\"2\":\"中文标题\"}，键为编号字符串。"
         "每条改写成通顺的简体中文新闻标题：意译重写，禁止逐词机翻和翻译腔。"
-        "写清主体和发生了什么；CVE、产品名、厂商名可保留；不要解释。"
+        "写清主体和发生了什么；CVE 编号必须原样保留（写成 CVE-年-序号，禁止改成 CVS）；产品名、厂商名可保留；不要解释。"
     )
     raw = call_llm_with_fallback(
         [{"role": "user", "content": numbered}],
@@ -341,6 +341,12 @@ def _batch_translate_titles(titles: List[str]) -> Dict[str, str]:
     for i, src in enumerate(titles, 1):
         zh = (data.get(str(i)) or data.get(i) or "").strip()
         if zh and re.search(r"[\u4e00-\u9fff]", zh):
+            try:
+                from main import _restore_cve_ids
+
+                zh = _restore_cve_ids(zh, src)
+            except Exception:
+                pass
             out[src] = zh
     print(f"[每日要点] 批量译标题成功 {len(out)}/{len(titles)}", flush=True)
     return out

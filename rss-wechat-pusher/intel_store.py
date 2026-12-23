@@ -11,7 +11,10 @@ import sqlite3
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
-_CVE_RE = re.compile(r"\bCVE-\d{4}-\d{4,7}\b", re.I)
+_CVE_RE = re.compile(
+    r"(?i)(?<![A-Za-z0-9])(?:CVE|CVS)[-_\s]?\d{4}[-_\s]?\d{4,7}(?!\d)"
+)
+_CVE_CANON_RE = re.compile(r"^CVE-\d{4}-\d{4,7}$", re.I)
 
 # 规则标签：命中关键词即打标（可叠加）
 _TAG_RULES: Sequence[tuple[str, Sequence[str]]] = (
@@ -44,13 +47,20 @@ def _dumps(obj: Any) -> str:
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
 
 
+def _canon_cve(raw: str) -> str:
+    nums = re.findall(r"\d+", raw or "")
+    if len(nums) >= 2:
+        return f"CVE-{nums[0]}-{nums[1]}"
+    return ""
+
+
 def extract_cves(*texts: str) -> List[str]:
     found: List[str] = []
     seen = set()
     for t in texts:
-        for m in _CVE_RE.findall(t or ""):
-            cve = m.upper()
-            if cve not in seen:
+        for m in _CVE_RE.finditer(t or ""):
+            cve = _canon_cve(m.group(0))
+            if cve and cve not in seen:
                 seen.add(cve)
                 found.append(cve)
     return found[:30]
@@ -137,8 +147,8 @@ def enrich_from_text(
             ):
                 entities.append({"type": et, "name": name})
         for c in extra.get("cves") or []:
-            c2 = str(c).upper().strip()
-            if _CVE_RE.fullmatch(c2) and c2 not in cves:
+            c2 = _canon_cve(str(c).upper().strip()) or str(c).upper().strip()
+            if _CVE_CANON_RE.fullmatch(c2) and c2 not in cves:
                 cves.append(c2)
 
     return {

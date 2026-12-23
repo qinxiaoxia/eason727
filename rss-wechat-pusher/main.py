@@ -240,10 +240,33 @@ def _recent_wechat_titles_for_dedup(conn, days: int = 14, limit: int = 800):
     """
     days = max(1, min(int(days or 14), 60))
     limit = max(100, min(int(limit or 800), 2000))
+    def _expand_prior_rows(rows):
+        titles = []
+        summaries = {}
+        published = {}
+        for r in rows:
+            orig = (r[0] or "").strip()
+            zh = (r[1] or "").strip() if len(r) > 1 else ""
+            link = r[2] if len(r) > 2 else ""
+            summary = (r[3] or "")[:1200] if len(r) > 3 else ""
+            pub = (r[4] or "")[:19] if len(r) > 4 else ""
+            if not link:
+                continue
+            # 中文改写和英文原文都进 prior，避免只拿一侧对不上
+            seen = set()
+            for t in (zh, orig):
+                if t and t not in seen:
+                    seen.add(t)
+                    titles.append((t, link))
+            summaries[link] = summary
+            if pub:
+                published[link] = pub
+        return titles, summaries, published
+
     try:
-        # 优先 title_zh，避免英原文与中文译名对不上导致同漏洞双推
+        # 同时取 title_zh 与原文，跨中英/改写标题对照
         cur = conn.execute(
-            f"""SELECT COALESCE(NULLIF(TRIM(IFNULL(a.title_zh,'')), ''), a.title) AS dedupe_title,
+            f"""SELECT a.title, IFNULL(a.title_zh, ''),
                        a.link, IFNULL(a.summary, ''), IFNULL(a.published_str, '')
                 FROM articles a
                 INNER JOIN pushed p ON a.link = p.link
@@ -256,15 +279,11 @@ def _recent_wechat_titles_for_dedup(conn, days: int = 14, limit: int = 800):
                 ORDER BY p.pushed_at DESC
                 LIMIT {limit}"""
         )
-        rows = cur.fetchall()
-        titles = [(r[0], r[1]) for r in rows]
-        summaries = {r[1]: (r[2] or "")[:400] for r in rows if r[1]}
-        published = {r[1]: (r[3] or "")[:19] for r in rows if r[1] and r[3]}
-        return titles, summaries, published
+        return _expand_prior_rows(cur.fetchall())
     except Exception:
         try:
             cur = conn.execute(
-                """SELECT COALESCE(NULLIF(TRIM(IFNULL(a.title_zh,'')), ''), a.title) AS dedupe_title,
+                """SELECT a.title, IFNULL(a.title_zh, ''),
                           a.link, IFNULL(a.summary, ''), IFNULL(a.published_str, '')
                    FROM articles a
                    INNER JOIN pushed p ON a.link = p.link
@@ -272,12 +291,7 @@ def _recent_wechat_titles_for_dedup(conn, days: int = 14, limit: int = 800):
                      AND a.title IS NOT NULL AND a.title != ''
                    ORDER BY p.pushed_at DESC LIMIT 800"""
             )
-            rows = cur.fetchall()
-            return (
-                [(r[0], r[1]) for r in rows],
-                {r[1]: (r[2] or "")[:400] for r in rows if r[1]},
-                {r[1]: (r[3] or "")[:19] for r in rows if r[1] and len(r) > 3 and r[3]},
-            )
+            return _expand_prior_rows(cur.fetchall())
         except Exception:
             return [], {}, {}
 
@@ -1393,7 +1407,7 @@ def _needs_chinese_body_summary(item: dict, title: str = "") -> bool:
 _TRANSLATION_SYSTEM = """你是网络安全值班编辑。用户给出已公开发表的外文资讯标题（英文、日文、韩文等），请改写成一句通顺的简体中文新闻标题。
 硬性要求：
 - 意译并重写，像中文安全媒体标题；禁止逐词机翻、翻译腔、生硬直译。
-- 先写清主体和发生了什么；可保留 CVE 编号、产品名、厂商名、恶意软件家族名。
+- 先写清主体和发生了什么；CVE 编号必须原样保留（写成 CVE-年-序号，禁止改成 CVS/CVSS）；产品名、厂商名、恶意软件家族名可保留。
 - 日文/韩文标题也改写成简体中文，不要保留假名或韩文正文。
 - 只输出一行标题：不要引号、不要解释、不要「译」字、不要前后缀。
 - 禁止拒绝回答或输出免责声明。"""
@@ -1420,6 +1434,44 @@ def _looks_like_llm_refusal(text: str) -> bool:
         if s in low:
             return True
     return False
+
+
+def _restore_cve_ids(text: str, *sources: str) -> str:
+    """标题改写后把 CVE 编号纠正回来，避免 CVE 被写成 CVS。"""
+    out = (text or "").strip()
+    if not out:
+        return out
+    try:
+        from story_dedup import extract_cves
+    except Exception:
+        return out
+    src_ids = []
+    seen = set()
+    for src in sources:
+        for cve in extract_cves(src or ""):
+            if cve not in seen:
+                seen.add(cve)
+                src_ids.append(cve)
+    if not src_ids:
+        return out
+    for cve in src_ids:
+        parts = cve.split("-")
+        if len(parts) < 3:
+            continue
+        year, num = parts[1], parts[2]
+        out = re.sub(rf"(?i)CVS[-_\s]?{year}[-_\s]?{num}", cve, out)
+        out = re.sub(rf"(?i)CVE[-_\s]?{year}[-_\s]?{num}", cve, out)
+    have = extract_cves(out)
+    title_ids = extract_cves(sources[0] if sources else "")
+    for cve in src_ids:
+        if cve in have:
+            continue
+        num = cve.split("-")[-1]
+        # 原文标题带编号、或改写里只剩数字时，补回标准 CVE
+        if cve in title_ids or (num and num in out):
+            out = f"{out} {cve}".strip()
+            have = extract_cves(out)
+    return out
 
 
 def _sanitize_translation_output(raw: str, original: str) -> str:
@@ -1511,6 +1563,8 @@ def _translate_to_chinese(title, summary: str = ""):
         return title, False
 
     cleaned = _sanitize_translation_output(raw, title)
+    if cleaned and cleaned != title:
+        cleaned = _restore_cve_ids(cleaned, title, summary)
     ok = cleaned != title and _has_chinese(cleaned) and not _looks_like_llm_refusal(cleaned)
     pair = (cleaned if ok else title, ok)
     _translate_cache[cache_key] = pair
@@ -1792,6 +1846,7 @@ def _ensure_chinese_body_summary(item: dict, display_title: str) -> str:
     time_str = published_str
     cn_title = (display_title or title).replace("（译）", "").strip() or title
     cn_title = re.sub(r"[（(]译[）)]\s*$", "", cn_title).strip() or title
+    cn_title = re.sub(r"^\s*【\s*跟进\s*】\s*", "", cn_title).strip() or cn_title
 
     zh_body = summary
     if bullets:
@@ -1937,7 +1992,9 @@ def _build_single_category_content(category, items):
             translate=True,
             summary=item.get("summary") or "",
         )
-        is_fu = bool(item.get("is_followup"))
+        parent_title_raw = (item.get("_followup_of_title") or "").strip()
+        parent_link = (item.get("_followup_of_link") or "").strip()
+        is_fu = bool(item.get("is_followup")) and bool(parent_title_raw or parent_link)
         if is_fu and "【跟进】" not in title:
             title = f"【跟进】{title}"
         link = item.get("link") or ""
@@ -1983,10 +2040,13 @@ def _build_single_category_content(category, items):
                 lines.append(f"> 摘要：{one}")
                 if link:
                     lines.append(f"> [原文]({link})")
-            parent_title_raw = (item.get("_followup_of_title") or "").strip()
-            parent_link = (item.get("_followup_of_link") or "").strip()
             parent_row = _lookup_article_row(parent_link) if parent_link else {}
-            parent_zh = _display_title_zh(
+            stored_parent_zh = (
+                (parent_row.get("title_zh") or "").strip()
+                or parent_title_raw
+            )
+            stored_parent_zh = re.sub(r"^\s*【\s*跟进\s*】\s*", "", stored_parent_zh).strip()
+            parent_zh = stored_parent_zh or _display_title_zh(
                 parent_row.get("title") or parent_title_raw,
                 parent_row.get("title_zh") or "",
                 translate=True,

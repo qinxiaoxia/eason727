@@ -41,7 +41,20 @@ _GRAY_HIGH = 0.82
 _MIN_CORE_LEN = 8
 _LONG_SUBSTR = 12
 
-_CVE_RE = re.compile(r"(?i)\bCVE-\d{4}-\d{4,7}\b")
+# 中文标题里 CVE 常紧贴汉字（漏洞CVE-…），不能靠 \b；改写也可能误写成 CVS-
+_CVE_RE = re.compile(
+    r"(?i)(?<![A-Za-z0-9])(?:CVE|CVS)[-_\s]?\d{4}[-_\s]?\d{4,7}(?!\d)"
+)
+_CVE_ID_TOKEN = re.compile(r"(?i)^(?:cve|cvs)[-_]?\d{4}[-_]?\d{4,7}$")
+# 同 CVE 但出现新阶段：公开 PoC / 加入 KEV / 回补旧版本，不当纯转载丢掉
+_VULN_STAGE_HINT = re.compile(
+    r"(?i)("
+    r"\bpoc\b|proof[\s-]?of[\s-]?concept|概念验证|公开(?:了)?(?:利用|exploit)|"
+    r"exploit\s+(?:released|published|code)|"
+    r"\bkev\b|known exploited|已知被利用|加入已知被利用|纳入已知被利用|"
+    r"backport|回补|旧款"
+    r")"
+)
 _EVENT_TYPE = re.compile(
     r"(?i)("
     r"泄露|外泄|脱库|入侵|攻击|勒索|瘫痪|停产|停运|中断|攻陷|未授权|非法访问|"
@@ -289,9 +302,12 @@ _PROGRESS_DELTA = re.compile(
     r"(?i)("
     r"已恢复|恢复运营|恢复服务|全面恢复|部分恢复|官方确认|官方回应|定责|处罚|整改|"
     r"补丁已发布|已发布补丁|修复完成|影响扩大|最新进展|调查结论|立案|"
-    r"restored|back\s+online|remediat(?:ion|ed)|patch(?:ed)?\s+released"
+    r"restored|services?\s+restored|back\s+online|"
+    r"remediat(?:ion|ed)|patch(?:ed)?\s+released"
     r")"
 )
+# 跟进进展只看标题和摘要开头，避免正文旧闻里的 back online 等套话误判
+_DELTA_SUMMARY_LEN = 280
 
 
 def substantive_followup_delta(
@@ -303,8 +319,8 @@ def substantive_followup_delta(
     """新稿相对旧稿是否真有进展表述（无则不得判 followup）。"""
     nt = re.sub(r"^\s*【\s*跟进\s*】\s*", "", new_title or "")
     ot = re.sub(r"^\s*【\s*跟进\s*】\s*", "", old_title or "")
-    new_blob = f"{nt}\n{new_summary or ''}"
-    old_blob = f"{ot}\n{old_summary or ''}"
+    new_blob = f"{nt}\n{(new_summary or '')[:_DELTA_SUMMARY_LEN]}"
+    old_blob = f"{ot}\n{(old_summary or '')[:_DELTA_SUMMARY_LEN]}"
     if _PROGRESS_DELTA.search(new_blob) and not _PROGRESS_DELTA.search(old_blob):
         return True
     # 标题已明显改写且带跟进语义，且与旧题不够像
@@ -347,14 +363,82 @@ def near_duplicate_titles(
 
 
 def extract_cves(text: str) -> frozenset:
-    return frozenset(m.group(0).upper() for m in _CVE_RE.finditer(text or ""))
+    """抽出 CVE 编号；兼容中文紧贴写法，以及标题改写把 CVE 误成 CVS。"""
+    out = set()
+    for m in _CVE_RE.finditer(text or ""):
+        nums = re.findall(r"\d+", m.group(0))
+        if len(nums) >= 2:
+            out.add(f"CVE-{nums[0]}-{nums[1]}")
+    return frozenset(out)
+
+
+def cves_from_article(title: str, summary: str = "") -> frozenset:
+    return extract_cves(f"{title or ''}\n{summary or ''}")
+
+
+def shared_cve_ids(
+    title_a: str,
+    title_b: str,
+    summary_a: str = "",
+    summary_b: str = "",
+) -> frozenset:
+    return cves_from_article(title_a, summary_a) & cves_from_article(title_b, summary_b)
+
+
+def vuln_stage_followup(
+    new_title: str,
+    old_title: str,
+    new_summary: str = "",
+    old_summary: str = "",
+) -> bool:
+    """同漏洞后续阶段（标题出现 PoC/KEV/回补），应保留为跟进，不当转载丢掉。"""
+    # 只看标题：转载摘要常顺带写公开 PoC / 列入 KEV，不能据此当成新阶段
+    return bool(
+        _VULN_STAGE_HINT.search(new_title or "")
+        and not _VULN_STAGE_HINT.search(old_title or "")
+    )
+
+
+def same_cve_story(
+    title_a: str,
+    title_b: str,
+    summary_a: str = "",
+    summary_b: str = "",
+) -> bool:
+    """
+    同一漏洞编号视为同事件。周报/合集若列出很多 CVE，须编号出现在至少一侧标题，避免误并。
+    """
+    a = cves_from_article(title_a, summary_a)
+    b = cves_from_article(title_b, summary_b)
+    inter = a & b
+    if not inter:
+        return False
+    if len(a) > 3 or len(b) > 3:
+        titled = extract_cves(title_a) | extract_cves(title_b)
+        return bool(inter & titled)
+    return True
+
+
+def item_compare_titles(item: dict) -> List[str]:
+    """去重比对用标题：中文改写 + 原文都要，避免只拿一侧对不上。"""
+    out: List[str] = []
+    seen = set()
+    for t in (
+        (item.get("title_zh") or "").strip(),
+        (item.get("_dedupe_title") or "").strip(),
+        (item.get("title") or "").strip(),
+    ):
+        if t and t not in seen:
+            seen.add(t)
+            out.append(t)
+    return out
 
 
 def story_fingerprint(title: str, summary: str = "") -> Dict[str, object]:
     """
     轻量事件指纹：cves / tokens / cn_grams / event_types / norm。
     """
-    blob = f"{title or ''}\n{(summary or '')[:400]}"
+    blob = f"{title or ''}\n{(summary or '')[:1200]}"
     norm = normalize_title(title or "")
     cves = extract_cves(blob)
     types = frozenset(m.group(0).lower() for m in _EVENT_TYPE.finditer(blob))
@@ -366,7 +450,13 @@ def story_fingerprint(title: str, summary: str = "") -> Dict[str, object]:
     for m in _TOKEN_EN.finditer(title or ""):
         tok = m.group(0).lower()
         # 英文专名至少 4 字符，避免 AI/IT/App 误伤
-        if tok in _STOP_TOKENS or len(tok) < 4 or tok.startswith("cve-"):
+        if (
+            tok in _STOP_TOKENS
+            or len(tok) < 4
+            or tok.startswith("cve-")
+            or tok.startswith("cvs-")
+            or _CVE_ID_TOKEN.match(tok)
+        ):
             continue
         tokens.add(tok)
     cn_grams = _cn_char_ngrams(title or "", 2) | _cn_char_ngrams(title or "", 3)
@@ -401,6 +491,8 @@ def entities_conflict(
     summary_b: str = "",
 ) -> bool:
     """双方都有具体专名且互不重叠 → 不同主体（禁止同事件/跟进）。"""
+    if same_cve_story(title_a, title_b, summary_a, summary_b):
+        return False
     fa = story_fingerprint(title_a, summary_a)
     fb = story_fingerprint(title_b, summary_b)
     sa = _specific_tokens(fa.get("tokens") or frozenset())  # type: ignore
@@ -599,6 +691,15 @@ def rule_fast_same_event(
     """
     if entities_conflict(title_a, title_b, summary_a, summary_b):
         return False
+    # 同一 CVE 的通告/转载直接定案；有实质跟进（如公开 PoC）才留给后续
+    if same_cve_story(title_a, title_b, summary_a, summary_b):
+        if vuln_stage_followup(title_b, title_a, summary_b, summary_a):
+            return False
+        if is_followup_title(title_b, summary_b) and substantive_followup_delta(
+            title_b, title_a, summary_b, summary_a
+        ):
+            return False
+        return True
     sim = combined_similarity(title_a, title_b, summary_a, summary_b)
     fa = story_fingerprint(title_a, summary_a)
     fb = story_fingerprint(title_b, summary_b)
@@ -668,8 +769,14 @@ def recall_relation_candidates(
         else:
             hint = "gray"
         out.append((other_title, other_link, max(score, ov), hint))
-    out.sort(key=lambda x: -x[2])
-    return out[:top_k]
+    # 同一对照稿可能同时有中文标题和原文，按 link 留最高分，避免占满 Top-K
+    best: Dict[str, Tuple[str, str, float, str]] = {}
+    for row in out:
+        prev = best.get(row[1])
+        if prev is None or row[2] > prev[2]:
+            best[row[1]] = row
+    ranked = sorted(best.values(), key=lambda x: -x[2])
+    return ranked[:top_k]
 
 
 def classify_pair(
@@ -702,6 +809,14 @@ def classify_pair(
     shared_nums = set(_NUM_TOKEN.findall(na)) & set(_NUM_TOKEN.findall(nb))
     # 双方都有专名且互不重叠（汇丰 vs 渣打 / Mitel vs Anthropic）→ 不同主体
     conflicting_entities = bool(spec_a and spec_b and not (spec_a & spec_b))
+
+    if same_cve_story(title_a, title_b, summary_a, summary_b):
+        if vuln_stage_followup(title_b, title_a, summary_b, summary_a) or (
+            follow_b
+            and substantive_followup_delta(title_b, title_a, summary_b, summary_a)
+        ):
+            return "maybe_followup"
+        return "same_event"
 
     # 专名冲突：绝不是同事件/跟进（勿再进 LLM 灰区被误挂「关联此前」）
     if conflicting_entities:
@@ -878,7 +993,7 @@ def dedupe_items_keep_first(
         if lk and it.get("published_str"):
             pubs[lk] = str(it.get("published_str") or "")[:19]
         if lk and it.get("summary"):
-            sums[lk] = (it.get("summary") or "")[:400]
+            sums[lk] = (it.get("summary") or "")[:1200]
 
     kept: List[dict] = []
     dropped: List[dict] = []
@@ -891,22 +1006,31 @@ def dedupe_items_keep_first(
 
     def _dedupe_title(it: dict) -> str:
         """优先中文标题，避免英原文 vs 译名召回失败。"""
-        return (it.get("title_zh") or it.get("title") or "").strip()
+        aliases = item_compare_titles(it)
+        return aliases[0] if aliases else ""
 
     def _all_cands() -> List[Tuple[str, str]]:
         return prior + seen_local + pending_local
 
+    def _remember_titles(bucket: List[Tuple[str, str]], item: dict) -> None:
+        lk = item.get("link") or ""
+        if not lk:
+            return
+        for t in item_compare_titles(item):
+            bucket.append((t, lk))
+
     def _keep(item: dict) -> None:
         kept.append(item)
-        t, lk = _dedupe_title(item), item.get("link") or ""
-        if t and lk:
-            seen_local.append((t, lk))
+        lk = item.get("link") or ""
+        if lk:
+            _remember_titles(seen_local, item)
             kept_by_link[lk] = item
             # 已定案保留则从 pending 去掉，避免重复对照
             pending_local[:] = [(pt, pl) for pt, pl in pending_local if pl != lk]
 
     for item in ordered:
-        title = _dedupe_title(item)
+        aliases = item_compare_titles(item)
+        title = aliases[0] if aliases else ""
         # 同步写回，供后续 LLM/日志用同一比对标题
         if title and title != (item.get("title") or ""):
             item = dict(item)
@@ -914,21 +1038,22 @@ def dedupe_items_keep_first(
         link = item.get("link") or ""
         summary = item.get("summary") or ""
         if link and title:
-            sums.setdefault(link, (summary or "")[:400])
+            sums.setdefault(link, (summary or "")[:1200])
         cands_all = _all_cands()
 
         # 1) 规则快路径：对任一对照稿直接 same_event
         fast_hit = None
-        for ot, ol in cands_all:
-            if rule_fast_same_event(ot, title, sums.get(ol, ""), summary):
-                # 优先更早发稿的对照
-                if fast_hit is None:
-                    fast_hit = (ot, ol)
-                else:
-                    pub_old = pubs.get(ol) or "9999"
-                    pub_cur = pubs.get(fast_hit[1]) or "9999"
-                    if pub_old < pub_cur:
+        for nt in aliases or [title]:
+            for ot, ol in cands_all:
+                if rule_fast_same_event(ot, nt, sums.get(ol, ""), summary):
+                    # 优先更早发稿的对照
+                    if fast_hit is None:
                         fast_hit = (ot, ol)
+                    else:
+                        pub_old = pubs.get(ol) or "9999"
+                        pub_cur = pubs.get(fast_hit[1]) or "9999"
+                        if pub_old < pub_cur:
+                            fast_hit = (ot, ol)
         if fast_hit:
             dup = dict(item)
             dup["dedup_of_title"] = fast_hit[0]
@@ -941,20 +1066,27 @@ def dedupe_items_keep_first(
             continue
 
         # 2) 召回 Top-K → 交 LLM（无候选则直接保留）
-        recalled = recall_relation_candidates(
-            title,
-            summary,
-            cands_all,
-            candidate_summaries=sums,
-            limit=_LLM_TOPK,
-            recall_sim=min(_RECALL_SIM, float(threshold)) if threshold else _RECALL_SIM,
-        )
+        recalled_best: Dict[str, Tuple[str, str, float, str]] = {}
+        rec_floor = min(_RECALL_SIM, float(threshold)) if threshold else _RECALL_SIM
+        for nt in aliases or [title]:
+            for gt, gl, sc, hint in recall_relation_candidates(
+                nt,
+                summary,
+                cands_all,
+                candidate_summaries=sums,
+                limit=_LLM_TOPK,
+                recall_sim=rec_floor,
+            ):
+                prev = recalled_best.get(gl)
+                if prev is None or sc > prev[2]:
+                    recalled_best[gl] = (gt, gl, sc, hint)
+        recalled = sorted(recalled_best.values(), key=lambda x: -x[2])[:_LLM_TOPK]
         if not recalled:
             _keep(item)
             continue
 
         if title and link:
-            pending_local.append((title, link))
+            _remember_titles(pending_local, item)
         llm_queue.append(
             {
                 "item": item,
@@ -996,7 +1128,8 @@ def dedupe_items_keep_first(
                 groups.append(
                     {
                         "id": gid,
-                        "new_title": it.get("title") or "",
+                        "new_title": " / ".join(item_compare_titles(it))
+                        or (it.get("title") or ""),
                         "new_summary": (it.get("summary") or "")[:280],
                         "new_published": (it.get("published_str") or "")[:19],
                         "candidates": cands_payload,
@@ -1010,7 +1143,8 @@ def dedupe_items_keep_first(
 
     for g in llm_queue:
         it = dict(g["item"])
-        title = it.get("title") or ""
+        title = _dedupe_title(it) or (it.get("title") or "")
+        aliases = item_compare_titles(it) or [title]
         link = it.get("link") or ""
         key = link or str(id(g["item"]))
         cands = list(g.get("candidates") or [])
@@ -1026,8 +1160,11 @@ def dedupe_items_keep_first(
             if not do_llm and cands:
                 top = cands[0]
                 mt, ml = top.get("title") or "", top.get("link") or ""
-                if rule_fast_same_event(
-                    mt, title, sums.get(ml, ""), it.get("summary") or ""
+                if any(
+                    rule_fast_same_event(
+                        mt, nt, sums.get(ml, ""), it.get("summary") or ""
+                    )
+                    for nt in aliases
                 ):
                     verdict, matched_id = "same_event", ml
                 else:
@@ -1042,29 +1179,40 @@ def dedupe_items_keep_first(
             top = cands[0]
             mt, ml = top.get("title") or "", top.get("link") or ""
 
-        parent_sum = (sums.get(ml) or "")[:400]
-        if verdict in ("same_event", "followup") and entities_conflict(
-            title, mt, it.get("summary") or "", parent_sum
-        ):
+        parent_sum = (sums.get(ml) or "")[:1200]
+        new_sum = it.get("summary") or ""
+        conflict_all = bool(aliases) and all(
+            entities_conflict(nt, mt, new_sum, parent_sum) for nt in aliases
+        )
+        if verdict in ("same_event", "followup") and conflict_all:
             print(
                 f"[去重] 专名冲突，否决 {verdict}：「{title[:28]}」≠「{mt[:28]}」",
                 flush=True,
             )
             verdict = "distinct"
 
-        # 硬闸：无实质进展且近同题/同专名转载 → 强制同事件；有「已恢复/补丁已发布」等进展则保留跟进
+        # 硬闸：近同题转载即使模型说跟进也并成同事件；无实质进展不得跟进
         if verdict == "followup" and ml:
-            has_delta = substantive_followup_delta(
-                title, mt, it.get("summary") or "", parent_sum
+            has_delta = any(
+                substantive_followup_delta(nt, mt, new_sum, parent_sum)
+                for nt in aliases
             )
-            if (not has_delta) and near_duplicate_titles(
-                title, mt, it.get("summary") or "", parent_sum
-            ):
+            near_dup = any(
+                near_duplicate_titles(nt, mt, new_sum, parent_sum) for nt in aliases
+            ) or same_cve_story(title, mt, new_sum, parent_sum)
+            if near_dup or not has_delta:
                 print(
                     f"[去重] 近同题/无实质进展，否决跟进改同事件：「{title[:28]}」≈「{mt[:28]}」",
                     flush=True,
                 )
                 verdict = "same_event"
+
+        if verdict == "followup" and not (ml and (mt or "").strip()):
+            print(
+                f"[去重] 跟进缺少原事件，按独立稿保留：「{title[:28]}」",
+                flush=True,
+            )
+            verdict = "distinct"
 
         if verdict == "same_event" and ml:
             it["dedup_of_title"] = mt
@@ -1159,7 +1307,7 @@ def attach_followups_to_parents(
         t, lk = p.get("title") or "", p.get("link") or ""
         if t and lk:
             pool_titles.append((t, lk))
-            pool_sums[lk] = (p.get("summary") or "")[:400]
+            pool_sums[lk] = (p.get("summary") or "")[:1200]
             if p.get("published_str"):
                 pool_pubs[lk] = str(p.get("published_str") or "")[:19]
 
@@ -1211,7 +1359,8 @@ def attach_followups_to_parents(
                 groups.append(
                     {
                         "id": gid,
-                        "new_title": it.get("title") or "",
+                        "new_title": " / ".join(item_compare_titles(it))
+                        or (it.get("title") or ""),
                         "new_summary": (it.get("summary") or "")[:280],
                         "new_published": (it.get("published_str") or "")[:19],
                         "candidates": cands_payload,

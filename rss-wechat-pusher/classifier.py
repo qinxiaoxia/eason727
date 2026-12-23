@@ -1,12 +1,11 @@
 """
 文章分类器（共 8 类）
 
-【监管机构预警 | Security Advisory】规则命中（不走 LLM）
-【漏洞信息 | Vulnerability】【重大安全事件 | Security Incident】【网安新闻资讯 | Industry News】
-【网安赛事资讯 | CTF/Competition】【AI行业资讯】【AI与信息安全技术】【其他资讯 | Other】
-—— **默认全部由 LLM 分类**；仅当未配置 LLM 或调用失败时，用关键词兜底。
+【监管机构预警 | Security Advisory】【漏洞信息 | Vulnerability】【重大安全事件 | Security Incident】
+【网安新闻资讯 | Industry News】【网安赛事资讯 | CTF/Competition】【AI行业资讯】【AI与信息安全技术】【其他资讯 | Other】
+—— **默认全部由 LLM 分类**；仅当未配置 LLM 或调用失败时，用规则/关键词兜底。
 
-优先级（冲突时）：重大安全事件 > 监管机构预警(规则) > 漏洞信息 > 网安赛事资讯 > AI与信息安全技术 > AI行业资讯 > 网安新闻资讯 > 其他资讯
+优先级（冲突时）：重大安全事件 > 监管机构预警 > 漏洞信息 > 网安赛事资讯 > AI与信息安全技术 > AI行业资讯 > 网安新闻资讯 > 其他资讯
 
 实时两类仅轮巡；定时档含原四类 + AI 两类。详见 _CLASSIFICATION_CRITERIA。
 classify() 返回 (类别, incident_priority)；incident_priority 仅「重大安全事件」为 high/medium/low，其余为 None。
@@ -38,9 +37,10 @@ TIMED_PUSH_CATEGORIES = {
     "AI与信息安全技术",
 }
 
-# 大模型可选分类（不含「监管机构预警」，该类仅规则命中）；长名优先用于解析
+# 大模型可选分类；长名优先用于解析
 LLM_CATEGORIES = [
     "重大安全事件",
+    "监管机构预警",
     "漏洞信息",
     "网安赛事资讯",
     "AI与信息安全技术",
@@ -611,6 +611,7 @@ def exclusion_reason(
 
 # LLM 输出英文标签 → 中文类名（用于解析；不含 other，避免匹配 another 等）
 _EN_LABEL_TO_CN = (
+    ("security advisory", "监管机构预警"),
     ("security incident", "重大安全事件"),
     ("ai & information security", "AI与信息安全技术"),
     ("ai and information security", "AI与信息安全技术"),
@@ -1005,11 +1006,11 @@ def major_incident_priority(title: str, summary: Optional[str] = None) -> str:
 
 # 写入 Prompt：八类定义 + 流程 + 输出格式
 _CLASSIFICATION_CRITERIA = """
-你必须在下列七类中**只选一个**（监管机构预警由规则判定，你**不要**输出该类；以你本行输出为准）：
-漏洞信息、重大安全事件、网安新闻资讯、网安赛事资讯、AI行业资讯、AI与信息安全技术、其他资讯
+你必须在下列八类中**只选一个**（以你本行输出为准）：
+监管机构预警、漏洞信息、重大安全事件、网安新闻资讯、网安赛事资讯、AI行业资讯、AI与信息安全技术、其他资讯
 
 【八类定义摘要】
-1. 【监管机构预警 | Security Advisory】（你不用输出）：国家网络安全通报中心 + 标题为「重点防范」开头、「国家通报」开头、或通报类恶意网址/恶意IP/境外恶意等；CNCERT +「关于」开头且含「风险提示」。
+1. 【监管机构预警 | Security Advisory】：国家网络安全通报中心 / CNCERT 等官方通报预警，如「重点防范」「国家通报」恶意网址/恶意IP/境外恶意，或「关于…风险提示」。普通媒体转述监管新闻不要标本类。
 2. 【重大安全事件 | Security Incident】（门槛极高，宁缺毋滥）：仅当满足下列**之一**才可标为本类：
    - **银行/金融/交易/博彩**：银行、证券、支付清算、交易系统、博彩/马会/彩票等主体的网安实害；保险/基金仅在勒索或业务中断时；
    - **各国官方部门**：中央/联邦/部委等政府机关已确认的安全事件；
@@ -1034,8 +1035,8 @@ _CLASSIFICATION_CRITERIA = """
 7. 【网安新闻资讯 | Industry News】：其余网安动态、趋势、政策解读、威胁综述等。
 8. 【其他资讯 | Other】：无法归入以上者。
 
-【分类优先级】（冲突时从高到低；监管机构不由你输出）
-重大安全事件 > 漏洞信息 > 网安赛事资讯 > AI与信息安全技术 > AI行业资讯 > 网安新闻资讯 > 其他资讯
+【分类优先级】（冲突时从高到低）
+重大安全事件 > 监管机构预警 > 漏洞信息 > 网安赛事资讯 > AI与信息安全技术 > AI行业资讯 > 网安新闻资讯 > 其他资讯
 若**既有**重大实害**又**涉及 AI，**优先**重大安全事件。凡能匹配漏洞信息或网安赛事资讯定义者，**即使**全文涉及 AI，也**不得**标为 AI与信息安全技术或 AI行业资讯。
 
 【分类流程】
@@ -1284,7 +1285,7 @@ def _call_llm_classify(text: str) -> Optional[Tuple[str, Optional[str]]]:
             "无编号、无厂商通告的研究披露、侧信道、指纹识别必须标「网安新闻资讯」，禁止标漏洞信息。"
             "「AI与信息安全技术」仅用于**非通告体、非赛事项**的 AI 与安全交集叙事或防护架构讨论。"
             "「AI行业资讯」须一级触发词 + 可信媒体来源，且不能是漏洞通告或赛事稿。"
-            "监管机构预警不由你输出。非重大类输出：【中文名 | English】。"
+            "监管机构预警仅用于官方通报中心/CNCERT 预警稿。非重大类输出：【中文名 | English】。"
         ),
     )
     if not content:
@@ -1298,26 +1299,10 @@ def _call_llm_classify(text: str) -> Optional[Tuple[str, Optional[str]]]:
 def _finalize_category(
     cat: str, title: str, summary: str, pri: Optional[str] = None
 ) -> Tuple[str, Optional[str]]:
-    """校园赛事降噪 + 重大事件口径收紧。"""
-    if cat == "网安赛事资讯" and is_campus_competition(title, summary):
-        # 仍返回赛事名便于日志；入库前 exclusion 会剔除。也可直接标其他资讯。
-        return cat, None
-    if cat == "漏洞信息":
-        cat = demote_non_qualifying_vuln(cat, title, summary)
-        if cat != "漏洞信息":
-            return cat, None
+    """分类结果补全优先级。类别以模型/兜底规则为准，不再用规则改判。"""
     if cat == "重大安全事件":
-        cat2, _ = demote_non_qualifying_major(cat, title, summary)
-        if cat2 != "重大安全事件":
-            print(f"[分类] 重大事件未达口径，降为网安新闻: {(title or '')[:40]}", flush=True)
-            return cat2, None
         if not pri:
             pri = major_incident_priority(title, summary)
-        # 金融类默认至少中优先级，便于推送辨识
-        if is_financial_cyber_incident(title, summary) and pri == "low":
-            pri = "medium"
-        if is_mega_scale_incident(title, summary):
-            pri = "high"
         return cat, pri
     return cat, None
 
@@ -1325,15 +1310,10 @@ def _finalize_category(
 def classify(author: str, title: str, summary: str, source_type: str) -> Tuple[str, Optional[str]]:
     """
     分类入口。返回 (类别, 事件优先级)。
-    - 监管机构预警：仅规则命中。
-    - 其余类：**优先 LLM**；未配置 LLM 或调用失败时，才用关键词 classify_by_keywords 兜底。
-    - 重大安全事件：仅银行/金融/交易/博彩、官方部门或超大金额损失；否则降为网安新闻资讯。
+    - **优先 LLM** 判定八类。
+    - 未配置 LLM 或调用失败时，才用规则/关键词 classify_by_rules / classify_by_keywords 兜底。
     - incident_priority 仅「重大安全事件」为 high / medium / low；其余为 None。
     """
-    cat = classify_by_rules(author, title, source_type)
-    if cat:
-        return cat, None
-
     from llm_utils import get_llm_providers
 
     summary_short = (summary or "")[:1200].strip()
@@ -1343,17 +1323,19 @@ def classify(author: str, title: str, summary: str, source_type: str) -> Tuple[s
         result = _call_llm_classify(text)
         if result:
             cat, pri = result
-            # 通报中心/CNCERT 规则稿不得被 LLM 误分为其他类
-            rule_cat = classify_by_rules(author, title, source_type)
-            if rule_cat:
-                return rule_cat, None
+            if cat == "重大安全事件" and not pri:
+                pri = _call_llm_incident_priority_only(text)
             return _finalize_category(cat, title, summary, pri)
+
+    cat = classify_by_rules(author, title, source_type)
+    if cat:
+        return cat, None
 
     cat = classify_by_keywords(author, title, summary)
     if cat:
         pri = None
         if cat == "重大安全事件":
-            pri = _call_llm_incident_priority_only(text) if get_llm_providers() else None
+            pri = major_incident_priority(title, summary)
         return _finalize_category(cat, title, summary, pri)
     # 关键词也未命中才「其他」；有网安字样时宁归新闻，减少误入其他资讯推企微
     blob_fb = f"{title or ''}\n{summary or ''}"[:800]
