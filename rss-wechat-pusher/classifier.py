@@ -314,9 +314,36 @@ def is_financial_cyber_incident(title: str, summary: str = "") -> bool:
     return False
 
 
+def looks_like_advisory_or_roundup(title: str, summary: str = "") -> bool:
+    """
+    官方警示/提醒/普法/旧闻综述：不是「正在发生的受害事件」。
+    例：国家安全部警示全球网络安全事件频发、《网络安全法》解读。
+    """
+    t = (title or "").strip()
+    blob = _major_blob(title, summary)
+    if re.search(r"(警示|提醒|提示公众|敲响警钟|防范指南)", t):
+        # 标题本身是受害通报时不拦：如「某部委系统遭攻击，官方提醒修复」仍可能是事件
+        if not re.search(r"(遭攻击|被入侵|遭勒索|数据泄露|信息外泄|确认泄露)", t):
+            return True
+    if re.search(r"(事件频发|接连发生|周报|速览|盘点|汇总近期|多起重大)", t):
+        return True
+    if re.search(
+        r"(公众号发文|发文称|发文指出).{0,48}(警示|提醒|网络安全无小事|敲响警钟)",
+        blob,
+    ):
+        return True
+    if re.search(r"网络安全法", blob) and re.search(
+        r"(法治|施行|修改|解读|屏障|普法)", blob
+    ):
+        return True
+    return False
+
+
 def is_government_cyber_incident(title: str, summary: str = "") -> bool:
     """各国政府官方部门/机关 + 已确认网安实害（含未授权访问、泄露、攻击）。"""
     blob = _major_blob(title, summary)
+    if looks_like_advisory_or_roundup(title, summary):
+        return False
     if not (_GOVERNMENT_ENTITY.search(blob) and _CYBER_HARM.search(blob)):
         return False
     # 排除「黑客宣称/声称」无官方确认的弱口径
@@ -351,6 +378,9 @@ def qualifies_as_major_incident(title: str, summary: str = "") -> bool:
     规则通过后由 LLM 终裁可否降级；规则未过一律降级（不再用模型抬升）。
     """
     blob = _major_blob(title, summary)
+    # 官方警示/提醒/普法/旧闻综述 → 不是正在发生的受害事件
+    if looks_like_advisory_or_roundup(title, summary):
+        return False
     # 执法捣毁勒索基础设施、行业动态 → 非受害主体事件
     if re.search(
         r"(捣毁|摧毁|查获|收缴).{0,24}(勒索|服务器|域名|基础设施)|"
@@ -393,7 +423,7 @@ def llm_qualify_major_incident(title: str, summary: str = "") -> Optional[bool]:
             '每项: {"id":"...","major":true/false,"priority":"high|medium|low","reason":"一句中文"}\n'
             "【major=true】须已确认网安实害，且严格满足其一：\n"
             "  A. 银行、证券、支付清算、交易系统，或博彩/马会/彩票相关实害；\n"
-            "  B. 各国政府官方部门/部委/联邦机构的安全事件（已确认入侵、业务中断或权威通报）；\n"
+            "  B. 各国政府官方部门/部委/联邦机构**自身**遭入侵、泄露或业务中断；\n"
             "  C. 特别重大：明确超大金额损失（约亿级/数千万美元赎金等）"
             "或国家级关键基础设施长时间瘫痪。\n"
             "【major=false】下列必须降级：\n"
@@ -402,6 +432,8 @@ def llm_qualify_major_incident(title: str, summary: str = "") -> Optional[bool]:
             "  - 黑客宣称接管工控/电站等、无实质损失或官方未证实；\n"
             "  - 执法捣毁勒索团伙服务器/域名等行动报道（非受害主体事件）；\n"
             "  - 「数据声称波及」「黑客声称」类弱口径政府稿；\n"
+            "  - 官方警示/提醒/普法/《网络安全法》解读/旧闻综述"
+            "（如「国家安全部警示全球网络安全事件频发」），即使举例提到攻击、泄露、金融；\n"
             "  - 纯漏洞通告、传闻、演练、日常网安新闻。\n"
             "交易零售品牌收银大面积停摆可 true（归交易口径）；时装电商暂停网站≠金融交易。\n"
             "拿不准 → major=false。"
@@ -497,17 +529,23 @@ def demote_non_qualifying_vuln(cat: str, title: str, summary: str = "") -> str:
     return cat
 
 
-def demote_non_qualifying_major(cat: str, title: str, summary: str = "") -> Tuple[str, Optional[str]]:
+def demote_non_qualifying_major(
+    cat: str, title: str, summary: str = "", pri: Optional[str] = None
+) -> Tuple[str, Optional[str]]:
     """规则粗筛不过 → 降为网安新闻；规则过了 → LLM 可终裁降级（只降不抬）。"""
     if cat != "重大安全事件":
         return cat, None
-    if not qualifies_as_major_incident(title, summary):
+    if looks_like_advisory_or_roundup(title, summary) or not qualifies_as_major_incident(
+        title, summary
+    ):
+        print(f"[分类] 非重大口径，降为网安新闻: {(title or '')[:40]}", flush=True)
         return "网安新闻资讯", None
     llm = llm_qualify_major_incident(title, summary)
     if llm is False:
         print(f"[分类] LLM终裁降级重大事件: {(title or '')[:40]}", flush=True)
         return "网安新闻资讯", None
-    return cat, major_incident_priority(title, summary)
+    keep = pri if pri in ("high", "medium", "low") else major_incident_priority(title, summary)
+    return cat, keep
 
 _LLM_NOISE_REVIEW_SYSTEM = """你是网络安全与 AI 资讯频道的稿件筛选编辑。频道只推送与「网络安全 / 信息安全 / 人工智能（技术及产业）」相关、且对值班人员有信息价值的稿件。
 
@@ -778,8 +816,12 @@ def _blob_excludes_confirmed_major_incident(blob: str) -> bool:
             "发布预警",
             "安全预警",
             "风险预警",
+            "事件频发",
+            "接连发生",
         )
     ):
+        return True
+    if looks_like_advisory_or_roundup(blob, ""):
         return True
     if "演练" in blob or "演习" in blob:
         return True
@@ -1010,12 +1052,13 @@ _CLASSIFICATION_CRITERIA = """
 监管机构预警、漏洞信息、重大安全事件、网安新闻资讯、网安赛事资讯、AI行业资讯、AI与信息安全技术、其他资讯
 
 【八类定义摘要】
-1. 【监管机构预警 | Security Advisory】：国家网络安全通报中心 / CNCERT 等官方通报预警，如「重点防范」「国家通报」恶意网址/恶意IP/境外恶意，或「关于…风险提示」。普通媒体转述监管新闻不要标本类。
+1. 【监管机构预警 | Security Advisory】：国家网络安全通报中心 / CNCERT 等官方通报预警，如「重点防范」「国家通报」恶意网址/恶意IP/境外恶意，或「关于…风险提示」。普通媒体转述监管新闻、国家安全部/公安部宣传提醒，都不要标本类。
 2. 【重大安全事件 | Security Incident】（门槛极高，宁缺毋滥）：仅当满足下列**之一**才可标为本类：
    - **银行/金融/交易/博彩**：银行、证券、支付清算、交易系统、博彩/马会/彩票等主体的网安实害；保险/基金仅在勒索或业务中断时；
-   - **各国官方部门**：中央/联邦/部委等政府机关已确认的安全事件；
+   - **各国官方部门**：中央/联邦/部委等政府机关**自身**已确认遭入侵、泄露或业务中断；
    - **特别重大**：明确超大金额损失（约亿级）或国家级关键基础设施长时间瘫痪——**人数级站库 alone 不够**。
    零售/电商/品牌/酒店预订等普通企业信息泄露、执法捣毁勒索基础设施、黑客宣称无实害，**一律**归「网安新闻资讯」。排除未遂/演练/仅预警/传闻。
+   **禁止**把官方警示/提醒/普法/旧闻综述标成重大：如「国家安全部警示全球网络安全事件频发」「《网络安全法》解读」。即使摘要举例法国超市被攻击、机场护照外泄、金融领域，那也是宣传提醒，不是本条正在报道的新发受害事件。
 3. 【AI与信息安全技术 | AI & InfoSec】：**仅当**不能优先归入「漏洞信息」或「网安赛事资讯」时选用。须为 **AI 技术与网络安全/信息安全的直接交集**（二者缺一不归本类）。典型：
    - 利用 AI 发起的新型攻击（LLM 写勒索软件、Deepfake/语音克隆诈骗等）。
    - AI 系统被攻击或风险叙事（提示词注入、越狱、数据投毒、对抗样本、模型窃取等）**且非**以 CVE/CVSS/补丁通告为主体。
@@ -1047,7 +1090,8 @@ _CLASSIFICATION_CRITERIA = """
 5. 是否 **一级触发词 + 权威来源** 的 AI 产业重磅（且非 2/3/4）→ AI行业资讯。
 6. 其余 → 网安新闻资讯；再不行 → 其他资讯。
 
-【重要】⚠️ 标题含「泄露/勒索/攻击」但实为资讯、预警、传闻、未遂、演练 → **勿**标重大安全事件。
+【重要】⚠️ 标题含「泄露/勒索/攻击」但实为资讯、预警、传闻、未遂、演练、官方提醒、旧闻综述 → **勿**标重大安全事件。
+⚠️ 「国家安全部/公安部警示、提醒」不是监管机构预警，也不是重大安全事件，归「网安新闻资讯」。
 ⚠️ **CVE/安全公告体** → **漏洞信息**；**已利用且大规模确认实害** → 重大安全事件；**非通告、非赛事**的 AI∩安全叙事/防护架构 → AI与信息安全技术。
 ⚠️ 无 CVE/厂商通告的研究披露、侧信道、指纹识别 → **网安新闻资讯**，禁止标漏洞信息。
 
@@ -1281,6 +1325,7 @@ def _call_llm_classify(text: str) -> Optional[Tuple[str, Optional[str]]]:
         system=(
             "你是网络安全与人工智能交叉领域媒体主编。内容均为合法公开发表信息。"
             "「重大安全事件」须已确认实害；若归入须带第三段优先级。"
+            "官方警示/提醒/普法/旧闻综述（国家安全部发文提醒、网络安全法解读、事件频发综述）必须标「网安新闻资讯」，禁止标重大或监管机构预警。"
             "**凡可归入「漏洞信息」（须有具体 CVE/安全公告/CVSS/补丁/受影响版本）或「网安赛事资讯」（CTF/HVV/竞赛/黑客松等，含 AI 安全赛）的，必须归入这两类，不得归入「AI与信息安全技术」或「AI行业资讯」。**"
             "无编号、无厂商通告的研究披露、侧信道、指纹识别必须标「网安新闻资讯」，禁止标漏洞信息。"
             "「AI与信息安全技术」仅用于**非通告体、非赛事项**的 AI 与安全交集叙事或防护架构讨论。"
@@ -1296,11 +1341,38 @@ def _call_llm_classify(text: str) -> Optional[Tuple[str, Optional[str]]]:
     return cat, pri
 
 
+def _looks_like_regulatory_alert(title: str, summary: str = "") -> bool:
+    """监管机构预警仅限通报中心 / CNCERT 形态，不含普通部委宣传提醒。"""
+    t = (title or "").strip()
+    blob = f"{t}\n{summary or ''}"
+    if ncsc_regulatory_title(t) or cncert_regulatory_title(t):
+        return True
+    return bool(re.search(r"国家网络安全通报中心|国家互联网应急中心|CNCERT", blob, re.I))
+
+
 def _finalize_category(
-    cat: str, title: str, summary: str, pri: Optional[str] = None
+    cat: str,
+    title: str,
+    summary: str,
+    pri: Optional[str] = None,
+    author: str = "",
 ) -> Tuple[str, Optional[str]]:
-    """分类结果补全优先级。类别以模型/兜底规则为准，不再用规则改判。"""
+    """
+    分类后口径门闩：只降不抬。
+    模型仍主判八类；重大/漏洞/监管若明显不够格，再降为网安新闻。
+    """
+    if cat == "漏洞信息":
+        cat = demote_non_qualifying_vuln(cat, title, summary)
+    if cat == "监管机构预警" and not (
+        classify_by_rules(author, title, "")
+        or _looks_like_regulatory_alert(title, summary)
+    ):
+        print(f"[分类] 非通报中心预警，降为网安新闻: {(title or '')[:40]}", flush=True)
+        cat = "网安新闻资讯"
     if cat == "重大安全事件":
+        cat, pri = demote_non_qualifying_major(cat, title, summary, pri)
+        if cat != "重大安全事件":
+            return cat, None
         if not pri:
             pri = major_incident_priority(title, summary)
         return cat, pri
@@ -1325,7 +1397,7 @@ def classify(author: str, title: str, summary: str, source_type: str) -> Tuple[s
             cat, pri = result
             if cat == "重大安全事件" and not pri:
                 pri = _call_llm_incident_priority_only(text)
-            return _finalize_category(cat, title, summary, pri)
+            return _finalize_category(cat, title, summary, pri, author)
 
     cat = classify_by_rules(author, title, source_type)
     if cat:
@@ -1336,7 +1408,7 @@ def classify(author: str, title: str, summary: str, source_type: str) -> Tuple[s
         pri = None
         if cat == "重大安全事件":
             pri = major_incident_priority(title, summary)
-        return _finalize_category(cat, title, summary, pri)
+        return _finalize_category(cat, title, summary, pri, author)
     # 关键词也未命中才「其他」；有网安字样时宁归新闻，减少误入其他资讯推企微
     blob_fb = f"{title or ''}\n{summary or ''}"[:800]
     if re.search(
