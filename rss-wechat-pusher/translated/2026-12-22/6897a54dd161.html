@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>OpenWrt修补13年未决漏洞CVE-2024-4976，该漏洞可使攻击者在无需登录情况下通过路由器Web界面获取root权限</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>OpenWrt修补13年未决漏洞CVE-2024-4976，该漏洞可使攻击者在无需登录情况下通过路由器Web界面获取root权限</h1>
+<p class="meta">时间：2026-12-22 16:51<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/openwrt-patches-13-year-old-router-web.html">https://thehackernews.com/2026/12/openwrt-patches-13-year-old-router-web.html</a></p>
+<h2>中文摘要</h2>
+<p>OpenWrt项目本周发布了25.12.7版本，修复了一个严重的安全漏洞。该漏洞存在于默认启用的uhttpd web服务器中，攻击者无需登录即可通过路由器的网页界面获得root权限。此漏洞编号为GHSA-788h-w5m4-j5xv，CVSS评分为9.8（满分10），属于极高危级别。受影响代码可追溯至2013年，因此所有包含uhttpd-mod-ubus模块的OpenWrt版本均受此影响。研究人员jro-calif已成功在特定构建上证明了该漏洞的利用。漏洞成因是uhttpd未正确处理/ubus端点的请求，导致内存缓冲区溢出。目前官方已提供补丁，建议用户尽快升级到25.12.7或更高版本。</p>
+<h2>要点</h2>
+<ul>
+<li>OpenWrt 25.12.7 版本修复了严重漏洞 (GHSA-788h-w5m4-j5xv)，允许攻击者绕过登录直接获取路由器root权限。</li>
+<li>漏洞存在于默认开启的 uhttpd 网页服务器中，影响所有使用 uhttpd-mod-ubus 模块的 OpenWrt 版本，根源可追溯至 2013 年。</li>
+<li>攻击者需能访问路由器本地网络或被授权访问的网络，标准防火墙设置可限制互联网上的直接攻击。</li>
+<li>漏洞利用可能导致服务器崩溃，其根本原因在于对 /ubus 端点的请求处理不当，引发内存缓冲区溢出。</li>
+<li>建议用户立即升级到 OpenWrt 25.12.7 或更高版本，并可通过绑定管理地址、禁用 uhttpd 或限制访问来缓解风险；旧版 24.10 已进入生命周期末期，不再接收安全补丁。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>黑客利用PyMilvus发布管道攻击云与AI开发者凭证</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>黑客利用PyMilvus发布管道攻击云与AI开发者凭证</h1>
+<p class="meta">时间：2026-12-22 22:53<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/hackers-abuse-pymilvus-release-pipeline.html">https://thehackernews.com/2026/12/hackers-abuse-pymilvus-release-pipeline.html</a></p>
+<h2>中文摘要</h2>
+<p>黑客利用PyMilvus软件包的发布流程，向Python包索引（PyPI）上传了一个包含恶意凭证窃取器的版本。该攻击针对云和人工智能（AI）开发人员的敏感信息，包括API密钥、环境变量等。受影响的版本3.0.6在PyPI上仅存在约30分钟即被移除。研究人员发现，攻击者通过操纵项目自动化发布工作流，将代码注入到'pymilvus/__init__.py'文件中，并伪装成正常的模块初始化更新。然而，由于代码中的一个bug，窃取的凭证未能成功外泄。目前建议受影响用户立即升级至安全版本3.0.5，并检查系统以确保没有凭证泄露。</p>
+<h2>要点</h2>
+<ul>
+<li>黑客利用PyMilvus官方发布流程，向PyPI上传了包含恶意代码的版本3.0.6。</li>
+<li>该恶意代码旨在窃取云服务、源代码控制和AI开发工具（如Claude Code, Gemini CLI）的凭证。</li>
+<li>由于实现错误，该版本的漏洞导致其无法成功外泄窃取的数据。</li>
+<li>攻击者通过GitHub上的自动化账户'sre-ci-robot'提交了包含超过160行恶意代码的单个提交。</li>
+<li>受影响组织应立即升级至安全版本3.0.5，并审查系统日志，评估潜在的凭证泄露风险。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
