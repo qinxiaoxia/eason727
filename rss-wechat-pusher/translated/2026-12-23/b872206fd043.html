@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>谷歌消息存严重漏洞链 无需交互即可实现远程代码执行 takeover</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>谷歌消息存严重漏洞链 无需交互即可实现远程代码执行 takeover</h1>
+<p class="meta">时间：2026-12-23 03:22<br/>来源：darkreading.com网站<br/>原文：<a href="https://www.darkreading.com/mobile-security/zero-click-rce-chain-devices-takeover-google-messages">https://www.darkreading.com/mobile-security/zero-click-rce-chain-devices-takeover-google-messages</a></p>
+<h2>中文摘要</h2>
+<p>Google已修复其Messages应用中的一个零点击远程代码执行（RCE）漏洞链。该漏洞由研究人员Gabriele Digregorio发现，攻击者可利用伪造的富通信服务（RCS）消息，将恶意文件放置在不受信任的位置，并通过操纵TinyScheme解释器和堆内存越界写入等技术，实现无需用户交互即可在Messages进程中执行任意代码，从而完全控制设备。谷歌为此支付了5000美元赏金，并移除了TinyScheme组件以解决此问题。尽管该漏洞严重性较高，但因其需要组合多个弱点且实施复杂，目前未被广泛认为是紧急威胁。专家建议企业应像管理其他终端一样管理移动设备，包括强制应用更新和实时检测威胁。</p>
+<h2>要点</h2>
+<ul>
+<li>研究人员Digregorio发现Google Messages中存在一条可导致零点击远程代码执行的漏洞链。</li>
+<li>攻击者通过发送特制的RCS消息，利用路径遍历漏洞放置恶意文件并欺骗应用信任，最终获得Native RCE权限。</li>
+<li>漏洞利用涉及TinyScheme解释器滥用、自定义运算符漏洞及堆内存操作，步骤复杂但已被证实可行。</li>
+<li>谷歌已发布补丁并移除相关组件，同时奖励研究者5000美元，提醒用户及时更新应用。</li>
+<li>专家指出，虽然漏洞严重，但实际风险受其复杂性限制；企业需加强对移动设备的安全管控。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
