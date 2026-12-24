@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Linux内核一日曝548个漏洞，含一个存在14年的本地内存读取缺陷CVE-2023-XXXX</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Linux内核一日曝548个漏洞，含一个存在14年的本地内存读取缺陷CVE-2023-XXXX</h1>
+<p class="meta">时间：2026-12-23 20:16<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/548-linux-kernel-cves-land-in-one-day.html">https://thehackernews.com/2026/12/548-linux-kernel-cves-land-in-one-day.html</a></p>
+<h2>中文摘要</h2>
+<p>Linux Kernel项目在2026年12月22日一次性公布了548个CVE漏洞，数量比此前两周的总和高出71%。其中最引人注目的是一则存在长达14年的本地内核内存读取漏洞（CVE-2026-146388），该漏洞存在于TUN网络驱动程序中，允许未授权的本地用户通过创建特定的命名空间和虚拟网络设备来读取内核内存。尽管修复补丁已在上周晚些时候发布到稳定内核版本中，但Debian的安全内核尚未包含此修复。此次发布的CVE标识符是根据固定的稳定版发布流程分配的，并不代表漏洞发现的时间。此外，报告还提到了其他几个严重漏洞，例如一个影响iSCSI目标端的竞态条件漏洞（CVE-2026-157425），攻击者无需任何凭证即可触发系统崩溃。</p>
+<h2>要点</h2>
+<ul>
+<li>Linux Kernel在一天内发布了548个CVE，数量远超以往。</li>
+<li>关键漏洞CVE-2026-146388源于TUN网络驱动，可导致本地用户读取内核内存，已知存在14年。</li>
+<li>该漏洞的修复已随稳定版内核发布，但Debian等发行版尚未更新。</li>
+<li>另一个严重漏洞CVE-2026-157425影响iSCSI服务，攻击者可在不认证的情况下远程触发内核崩溃。</li>
+<li>这些漏洞的披露遵循内核项目的CVE分配政策，即在补丁进入稳定分支后才公开标识符。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

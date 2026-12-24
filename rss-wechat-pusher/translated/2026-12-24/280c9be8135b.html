@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>MongoDB Ops Manager 存在严重漏洞 CVE-2026-155101，未认证攻击者可重置管理员密码</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>MongoDB Ops Manager 存在严重漏洞 CVE-2026-155101，未认证攻击者可重置管理员密码</h1>
+<p class="meta">时间：2026-12-24 00:09<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/critical-mongodb-ops-manager-flaw-lets.html">https://thehackernews.com/2026/12/critical-mongodb-ops-manager-flaw-lets.html</a></p>
+<h2>中文摘要</h2>
+<p>MongoDB已披露其Ops Manager管理平台中的一个关键安全漏洞（CVE-2026-155101），该漏洞允许未经身份验证的攻击者重置管理员密码。受影响的版本包括8.0.29和9.0.3，这些是目前官方推荐下载的稳定版。攻击利用了密码重置功能中对大小写不敏感的Unicode字符处理不当的缺陷，即所谓的“大小写折叠孪生”账户名，从而可以修改包括全局所有者在内的任何本地用户账号的密码。由于此漏洞无需登录且无用户交互即可通过网络利用，CVSS评分高达9.3（4.0版本）和9.8（3.1版本），属于严重级别。一旦被利用，攻击者可能获得对整个管理系统的完全控制权，并访问所有项目的数据。截至报告发布时，尚未有公开的修复补丁，建议管理员确认供应商是否提供了客户专用的热修复版本。美国CISA对该漏洞的评估认为其可被自动化攻击，但未发现已知的利用案例。</p>
+<h2>要点</h2>
+<ul>
+<li>MongoDB Ops Manager 存在一个关键漏洞 (CVE-2026-155101)，允许未经认证的攻击者重置管理员密码。</li>
+<li>影响版本为当前稳定版 8.0.29 和 9.0.3，漏洞源于密码重置功能对 Unicode 字符大小写的不正确处理。</li>
+<li>攻击者可借此获取全局所有者等最高权限，导致系统被完全控制并访问所有数据。</li>
+<li>目前尚无公开修复版本，建议管理员联系供应商确认是否存在客户专用热修复。</li>
+<li>安全机构 CISA 认为该漏洞可被自动化利用，但未发现实际利用案例。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
