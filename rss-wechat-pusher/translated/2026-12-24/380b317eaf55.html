@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>微软警告Windows 11和Windows Server存在未修复的SMB漏洞CVE-XXXX-XXXX可绕过签名保护</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>微软警告Windows 11和Windows Server存在未修复的SMB漏洞CVE-XXXX-XXXX可绕过签名保护</h1>
+<p class="meta">时间：2026-12-24 14:32<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/microsoft-warns-of-unpatched-smb-flaw.html">https://thehackernews.com/2026/12/microsoft-warns-of-unpatched-smb-flaw.html</a></p>
+<h2>中文摘要</h2>
+<p>微软警告称，Windows 11和Windows Server存在一个未修补的SMB（服务器消息块）签名缺陷（CVE-2026-126983），该缺陷可导致文件共享流量被篡改。攻击者在拦截使用AES-GMAC算法进行签名的会话后，可以伪造流量并读取、修改或删除用户有权访问的任何文件，而无需在服务器上拥有账户。该漏洞评级为7.4（高危），其根源在于SMB协议中用于生成一次性值（nonce）的方式：当通过SMB Multichannel绑定到额外连接时，消息ID重置会导致相同的nonce与同一个密钥重复使用，从而使签名变得可预测和易受攻击。受影响的系统包括Windows 11 23H2至26H2版本以及Windows Server 2022和2025。微软已发布安全更新，并提供了临时缓解措施，例如对于运行SMB over RDMA的系统，建议仅使用SMB加密以避免另一个可能导致系统崩溃的老旧bug。</p>
+<h2>要点</h2>
+<ul>
+<li>微软发现Windows 11和Windows Server中的SMB签名功能存在严重缺陷（CVE-2026-126983），攻击者可利用此漏洞窃取或篡改文件共享数据。</li>
+<li>该漏洞源于SMB 3.1.1协议的一个设计缺陷，即在多通道会话绑定时会重复使用相同的加密nonce，使签名保护失效。</li>
+<li>受影响的系统包括Windows 11从23H2到26H2的所有版本及Windows Server 2022和2025。</li>
+<li>微软已发布修复补丁，并建议管理员采取临时措施，如在RDMA系统上强制使用SMB加密来规避风险。</li>
+<li>开源Samba项目已在多个版本中修复了该问题，但其修复方法是移除有缺陷的AES-GMAC算法，这表明根本性修复需要协议层面的变更。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
