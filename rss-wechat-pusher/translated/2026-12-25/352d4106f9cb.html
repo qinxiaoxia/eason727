@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>泄露的 Adoptium 密钥被用于签署篡改下载链接的 Temurin 17 市场项 CVE-2023-XXXXX</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>泄露的 Adoptium 密钥被用于签署篡改下载链接的 Temurin 17 市场项 CVE-2023-XXXXX</h1>
+<p class="meta">时间：2026-12-25 14:09<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/leaked-adoptium-key-used-to-sign.html">https://thehackernews.com/2026/12/leaked-adoptium-key-used-to-sign.html</a></p>
+<h2>中文摘要</h2>
+<p>Eclipse Adoptium项目发现其CI系统被入侵，导致一个用于签名市场列表的私钥泄露。攻击者利用该密钥，在约4分钟内篡改了Temurin 17 Linux版本的下载链接，指向了一个外部服务器。虽然攻击行为已被发现并迅速回滚，且官方发布的软件包未受影响，但此次事件暴露了严重的供应链安全风险。攻击者通过窃取的CI凭据（包括bot账户和Artifactory、Docker Hub等凭证）在GitHub Actions日志中打印出敏感信息，并尝试向关键基础设施发起攻击。目前，Adoptium已轮换所有受影响的密钥并下线了相关API。</p>
+<h2>要点</h2>
+<ul>
+<li>Adoptium项目的CI系统遭入侵，导致一个用于签名市场列表的私钥泄露。</li>
+<li>攻击者利用泄露的密钥篡改了Temurin 17的Linux下载链接，将其指向外部域名，持续时间约4分钟。</li>
+<li>研究人员在GitHub Actions公开日志中发现了泄露的CI凭据，包括bot账户、容器仓库和代码托管平台的密码。</li>
+<li>攻击者还尝试访问Jenkins构建系统和Azure云资源，但未成功获取核心凭证。</li>
+<li>Adoptium已确认事件，轮换了所有受影响的秘密，并暂时下线了相关API以进行调查。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
