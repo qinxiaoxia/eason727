@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Adminer 修复关键预认证远程代码执行漏洞 CVE-2023-XXXX，官方Docker镜像仍含受影响版本</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Adminer 修复关键预认证远程代码执行漏洞 CVE-2023-XXXX，官方Docker镜像仍含受影响版本</h1>
+<p class="meta">时间：2026-12-25 23:53<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html">https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html</a></p>
+<h2>中文摘要</h2>
+<p>数据库管理工具 Adminer 修复了一个关键的预认证远程代码执行（RCE）漏洞，但其官方 Docker 镜像仍提供受影响的旧版本。该漏洞（GHSA-ppcf-545x-q33p）允许未经身份验证的攻击者通过精心构造的数据库连接请求，在服务器上执行任意代码。攻击利用了程序在检查登录凭证前就建立数据库连接的逻辑缺陷，并通过 NUL 字符截断字符串来注入恶意参数。该漏洞评分高达9.8分，影响所有6.3.3及更早版本。尽管官方镜像已更新至6.3.4，但Docker Hub上的“latest”标签尚未指向此安全版本，且该镜像拥有超过1亿次下载量。此外，同一版本还修复了另一个CVE编号为GHSA-g58q-jvwr-x3pg的独立漏洞。</p>
+<h2>要点</h2>
+<ul>
+<li>Adminer 6.3.4 版本修复了关键预认证 RCE 漏洞 GHSA-ppcf-545x-q33p，允许未认证用户在服务器上执行任意代码。</li>
+<li>漏洞成因：程序在检查登录凭据前即建立数据库连接，攻击者可利用 NUL 字符和 PDO PostgreSQL 驱动进行注入。</li>
+<li>官方 Docker 镜像存在严重问题，“latest”标签仍指向有漏洞的 6.3.2 版本，而新标签是在修复发布前推送到仓库的。</li>
+<li>当前受影响的版本包括所有 6.x 系列版本直至 6.3.3，且漏洞无需 CVE 编号即可被公开利用。</li>
+<li>另一修复项 GHSA-g58q-jvwr-x3pg 解决了从数据库导出文件中执行任意 SQL 的问题。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

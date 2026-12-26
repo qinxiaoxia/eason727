@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>安全研究人员发现wolfSSL客户端证书绕过漏洞，三个漏洞均已修复但未分配CVE编号</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>安全研究人员发现wolfSSL客户端证书绕过漏洞，三个漏洞均已修复但未分配CVE编号</h1>
+<p class="meta">时间：2026-12-25 17:15<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/researcher-finds-3-wolfssl-client.html">https://thehackernews.com/2026/12/researcher-finds-3-wolfssl-client.html</a></p>
+<h2>中文摘要</h2>
+<p>安全研究员 Abhinav Agarwal 发现了 wolfSSL 客户端证书认证中的三个绕过漏洞，这些漏洞已被修复但未分配 CVE 编号。这三个漏洞允许未经验证的客户端通过身份验证，影响使用 wolfSSL 库（如基于 wolfSSL 的 Nginx）进行双向 TLS (mTLS) 认证的服务。第一个漏洞涉及一个失败连接后仍被信任的证书颁发机构；第二个漏洞是服务器自身的证书链意外地被视为可信颁发机构；第三个漏洞是在 TLS 1.3 会话恢复时未验证客户端身份。所有漏洞均已在 wolfSSL 5.9.4 和最新的 5.9.6 版本中修复，但追踪 CVE 的团队无法通过编号识别这些补丁。</p>
+<h2>要点</h2>
+<ul>
+<li>发现 3 个绕过 wolfSSL 客户端证书认证的漏洞，均未分配 CVE 编号。</li>
+<li>漏洞允许未通过验证的客户端获得访问权限，影响使用 mTLS 的服务。</li>
+<li>漏洞已分别在 wolfSSL 5.9.2、5.9.4 和 5.9.6 中修复。</li>
+<li>受影响版本包括：wolfSSL 4.2.0 到 5.9.4（CA 漏洞）、3.11.0 到 5.9.2（信任链漏洞）和 5.2.0 到 5.9.2（会话恢复漏洞）。</li>
+<li>建议升级至 wolfSSL 5.9.6 或包含全部补丁的构建版本以确保安全。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
