@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Lazarus集团日本入侵事件曝光：改写的BLINDINGCAN后门及窃密工具被发现</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Lazarus集团日本入侵事件曝光：改写的BLINDINGCAN后门及窃密工具被发现</h1>
+<p class="meta">时间：2026-12-26 22:24<br/>来源：securityaffairs.co网站<br/>原文：<a href="https://securityaffairs.com/206492/cyber-warfare-2/lazarus-rewrites-blindingcan-backdoor-after-intrusion-in-japan.html">https://securityaffairs.com/206492/cyber-warfare-2/lazarus-rewrites-blindingcan-backdoor-after-intrusion-in-japan.html</a></p>
+<h2>中文摘要</h2>
+<p>网络安全公司Gen Threat Labs发现并追踪了一起与朝鲜相关联的Lazarus APT组织在日本发起的网络攻击。该攻击始于2026年11月，最终部署了一个经过完全重写的新一代BLINDINGCAN后门程序。研究人员通过其在系统中的活动记录，完整还原了从初始入侵到最终载荷部署的整个攻击链，仅缺少最初的访问向量。新版本的BLINDINGCAN虽然代码和功能结构已全部更新，但保留了旧版的操作接口和命令格式，以确保能与攻击者现有的服务器端工具兼容。此攻击利用sideloading技术，在合法软件目录中植入恶意DLL文件，并加载多种工具进行横向移动、持久化和数据窃取。</p>
+<h2>要点</h2>
+<ul>
+<li>Gen Threat Labs追踪到一起由Lazarus APT组织发起的日本境内网络攻击，最终部署了一个全新的BLINDINGCAN后门。</li>
+<li>新版本的BLINDINGCAN是完全重写的产物，采用了X25519密钥交换、ChaCha20加密等新技术，但保留了旧版的命令和输出格式。</li>
+<li>攻击通过sideloading技术在OpenAI、DnsCache和LINE等知名软件目录下植入恶意DLL，实现持久化和隐蔽执行。</li>
+<li>该后门提供了35种命令选项，可执行文件操作、进程管理、代码注入等功能，并内置了如schtasks、netstat等Windows管理工具的替代版本以规避监控。</li>
+<li>攻击过程中还部署了ChromElevator等浏览器凭据窃取工具，并通过欺骗父进程等方式隐藏其活动踪迹。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
