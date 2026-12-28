@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Vim Flaw Can Run Commands When Users Open a Text File Despite Strict Modeline Checks</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Vim Flaw Can Run Commands When Users Open a Text File Despite Strict Modeline Checks</h1>
+<p class="meta">时间：2026-12-28 11:04<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/vim-flaw-can-run-commands-when-users.html">https://thehackernews.com/2026/12/vim-flaw-can-run-commands-when-users.html</a></p>
+<h2>中文摘要</h2>
+<p>Vim编辑器中存在一个高危漏洞（CVE-2026-160591，CVSS评分为8.5），允许攻击者通过打开特制的文本文件在目标系统上执行任意操作系统命令。该漏洞影响所有未升级至版本9.2.1608之前的终端版Vim（Unix-like系统），而图形界面版不受影响。尽管Vim默认启用严格的modeline设置以限制文件内指令，但该机制未能阻止攻击者利用终端响应来重新定义输入字节，从而绕过安全限制并运行恶意命令。此问题同样存在于Vim的沙箱环境中，甚至在禁用modelines后仍可通过特制的tags文件触发攻击。Vim项目已在补丁9.2.1608中修复该漏洞，建议用户尽快更新。目前尚未有实际攻击事件被报告。</p>
+<h2>要点</h2>
+<ul>
+<li>漏洞编号CVE-2026-160591，CVSS评分为8.5，属于高危漏洞。</li>
+<li>影响所有未升级到9.2.1608之前的终端版Vim，图形版不受影响。</li>
+<li>攻击者可利用特制文本文件或tags文件，在用户打开时执行任意系统命令。</li>
+<li>严格modeline设置未能防止攻击，因终端键码未受检查。</li>
+<li>已发布补丁9.2.1608及后续版本9.2.1611包含完整修复，建议立即更新。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

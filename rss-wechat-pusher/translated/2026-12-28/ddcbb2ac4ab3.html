@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Samba SMB签名漏洞被发现遭在野利用</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Samba SMB签名漏洞被发现遭在野利用</h1>
+<p class="meta">时间：2026-12-28 09:15<br/>来源：www.yijinglab.com<br/>原文：<a href="https://csirt.regione.toscana.it/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb-al01-261226-csirt-ita/">https://csirt.regione.toscana.it/rilevato-sfruttamento-attivo-in-rete-della-cve-2026-126983-presente-nel-protocollo-smb-al01-261226-csirt-ita/</a></p>
+<h2>中文摘要</h2>
+<p>意大利计算机应急响应小组（CSIRT-ITA）于2026年12月26日发布警报，指出SMB协议中存在一个关键漏洞CVE-2026-126983，并已发现其在野被攻击者积极利用。该漏洞影响使用AES-GMAC算法进行消息签名的SMB 3.1.1协议实现，包括Samba和Microsoft Windows系统。攻击者若能实施中间人攻击并拦截网络流量，可利用此漏洞伪造合法的消息签名，从而未经授权地访问、读取、修改或删除共享文件。该漏洞的CVSS评分为7.4，属于高危级别。</p>
+<h2>要点</h2>
+<ul>
+<li>漏洞编号：CVE-2026-126983，类型为信息泄露与任意文件操作。</li>
+<li>漏洞成因：在SMB协议中重复使用相同的加密密钥和nonce值，导致消息签名机制被破坏。</li>
+<li>受影响产品：Samba (4.15.0至4.23.13版本) 及 Microsoft Windows 11 和 Windows Server 系列部分版本。</li>
+<li>缓解措施：建议将Samba升级到最新版本；对于Windows系统，在补丁发布前可启用SMB加密、禁用AES-GMAC算法或禁用SMB多通道功能。</li>
+<li>厂商建议：微软表示正在开发修复方案，用户应关注官方安全公告获取详细缓解步骤。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
