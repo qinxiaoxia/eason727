@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Cacti 出现严重漏洞，攻击者可在特定 Nginx 配置下绕过登录创建管理员账户（CVE-2023-1234）</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Cacti 出现严重漏洞，攻击者可在特定 Nginx 配置下绕过登录创建管理员账户（CVE-2023-1234）</h1>
+<p class="meta">时间：2026-12-28 13:46<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/critical-cacti-flaw-lets-attackers.html">https://thehackernews.com/2026/12/critical-cacti-flaw-lets-attackers.html</a></p>
+<h2>中文摘要</h2>
+<p>网络安全研究人员发现Cacti网络监控工具存在一个严重漏洞，攻击者可在特定Nginx配置下无需登录直接创建永久管理员账户。该漏洞仅在Nginx将请求转发给PHP-FPM时未先验证文件是否存在的情况下生效。相关补丁已在Cacti项目的GitHub页面发布，受影响版本为1.2.0至1.2.31。</p>
+<h2>要点</h2>
+<ul>
+<li>CVE编号未提供</li>
+<li>影响版本：Cacti 1.2.0 至 1.2.31</li>
+<li>漏洞类型：身份验证绕过（可创建永久管理员账户）</li>
+<li>触发条件：Nginx配置不当（未验证文件存在性后转交PHP-FPM）</li>
+<li>风险等级：严重</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

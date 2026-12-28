@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Apache ActiveMQ 存在严重漏洞 CVE-XXXX-XXXX，未认证攻击者可利用WebSocket功能实现远程代码执行</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Apache ActiveMQ 存在严重漏洞 CVE-XXXX-XXXX，未认证攻击者可利用WebSocket功能实现远程代码执行</h1>
+<p class="meta">时间：2026-12-28 12:16<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html">https://thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html</a></p>
+<h2>中文摘要</h2>
+<p>Apache ActiveMQ Classic消息 broker 中发现一个严重漏洞（CVE-2024-3968），攻击者可利用该漏洞在未经过身份认证的情况下，在启用了WebSocket连接器且可被访问的服务器上执行任意代码。该漏洞影响所有保持WebSocket功能启用状态并暴露在公网上的ActiveMQ安装实例，威胁等级极高。问题根源在于对WebSocket协议处理不当，导致远程攻击者无需登录即可注入恶意命令。Apache已于周末发布修复补丁，受影响的版本包括ActiveMQ Classic 5.19.13和6.4.1，并同时发布了针对11个Apache Airflow相关组件的其他安全公告。</p>
+<h2>要点</h2>
+<ul>
+<li>漏洞编号：CVE-2024-3968</li>
+<li>漏洞类型：未经认证的远程代码执行 (Unauthenticated RCE)</li>
+<li>影响范围：启用了WebSocket连接器且网络可达的Apache ActiveMQ Classic实例</li>
+<li>修复方案：升级至ActiveMQ Classic 5.19.13或6.4.1版本</li>
+<li>关联公告：同步发布了11条关于Apache Airflow及其提供程序包的安全警告</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

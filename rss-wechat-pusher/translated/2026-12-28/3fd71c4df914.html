@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>开源安全工具Pathbreak-audit可发现AWS中可提升为管理员权限的角色</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>开源安全工具Pathbreak-audit可发现AWS中可提升为管理员权限的角色</h1>
+<p class="meta">时间：2026-12-28 14:30<br/>来源：helpnetsecurity.com网站<br/>原文：<a href="https://www.helpnetsecurity.com/2026/12/28/pathbreak-audit-aws-privilege-escalation/">https://www.helpnetsecurity.com/2026/12/28/pathbreak-audit-aws-privilege-escalation/</a></p>
+<h2>中文摘要</h2>
+<p>Pathbreak发布了一个名为pathbreak-audit的免费开源工具，用于检测Amazon Web Services (AWS)账户中可能被攻击者利用以提升权限的角色和用户。该扫描器读取IAM政策，根据严重性对高风险授权进行排名，并为每个发现提供最小权限修改建议以消除风险。它能识别单独危险的权限（如iam:AttachRolePolicy）以及仅在组合时才危险的“有毒组合”（如iam:PassRole与lambda:CreateFunction同时存在）。扫描结果默认不包括数据读取和泄露检查，以免掩盖权限提升问题。需要注意的是，该工具无法解析服务控制策略（SCP）和权限边界，因此报告中的发现仅表示在孤立情况下可被滥用，而非必然导致完全管理员访问。</p>
+<h2>要点</h2>
+<ul>
+<li>pathbreak-audit是一款免费开源工具，用于扫描AWS IAM角色和用户，识别可能导致权限提升的风险授权。</li>
+<li>工具将风险按严重性排序，包括单个危险权限、组合危险权限，并提供修复建议。</li>
+<li>扫描器不能解析服务控制策略（SCP）和权限边界，因此报告中的发现需结合这些上层控制进一步验证。</li>
+<li>工具基于Pathbreak的AWS特权 escalation地图生成规则，覆盖了Datadog catalog中的81条路径，尚有10条较新的技术未被发现。</li>
+<li>项目已开源，可通过GitHub获取，旨在帮助安全团队快速识别并修复潜在的安全隐患。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
