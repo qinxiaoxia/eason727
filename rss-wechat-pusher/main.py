@@ -74,6 +74,35 @@ except ImportError:
 
 # 本机生成的补充源（定时 workflow 先跑 generate_*_feed.py）
 FEEDS = list(FEEDS)
+# 线上 FEEDS_JSON 可能仍写着旧 focus；统一换成当前合集，并去掉已停用源
+_SUP_SUB_FOCUS_OLD = (
+    "https://supsub.net/feed/118f04b5-0c4b-4a3c-a139-73f582358aa1/focuses/655/rss"
+)
+_SUP_SUB_FOCUS_NEW = (
+    "https://supsub.net/feed/118f04b5-0c4b-4a3c-a139-73f582358aa1/focuses/864/rss"
+)
+
+
+def _normalize_feeds(feeds):
+    out = []
+    seen = set()
+    for url, source_type in feeds:
+        u = (url or "").strip()
+        st = source_type
+        if "focuses/655/" in u:
+            u = _SUP_SUB_FOCUS_NEW
+            st = "wewe_rss"
+        key = u.rstrip("/")
+        if not u or key in seen:
+            continue
+        seen.add(key)
+        out.append((u, st))
+    if _SUP_SUB_FOCUS_NEW.rstrip("/") not in seen:
+        out.append((_SUP_SUB_FOCUS_NEW, "wewe_rss"))
+    return out
+
+
+FEEDS = _normalize_feeds(FEEDS)
 _gen_dir = Path(__file__).resolve().parent / "generated_feeds"
 for _gen_name, _ in (
     ("yijinglab.xml", "蚁景日报"),
