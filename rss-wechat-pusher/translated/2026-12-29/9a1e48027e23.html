@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>黑客利用React2Shell攻击窃取LiteLLM主密钥并创建虚拟密钥，涉案预算达100万美元</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>黑客利用React2Shell攻击窃取LiteLLM主密钥并创建虚拟密钥，涉案预算达100万美元</h1>
+<p class="meta">时间：2026-12-29 00:27<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/react2shell-attacker-steals-litellm.html">https://thehackernews.com/2026/12/react2shell-attacker-steals-litellm.html</a></p>
+<h2>中文摘要</h2>
+<p>网络安全公司Broadcom披露了一起针对AI基础设施的攻击活动，代号“React2Shell”（也称Mooncrack）。该活动于2026年10月10日至16日发生，攻击者试图通过一个单一IP地址向公开的LiteLLM代理网关和模型上下文协议（MCP）接口发起攻击。尽管攻击者使用了服务器端请求伪造（SSRF）、Python代码注入和SQL注入等多种技术来窃取云凭证、API密钥等敏感信息，但最终未能成功。攻击分为侦察和攻击两个阶段：侦察阶段包括探测暴露的AI网关、识别支持的模型，并通过请求.git/config文件收集源码仓库信息；攻击阶段则利用已发现的漏洞尝试获取控制权。研究人员认为，这是一次由人工主导而非完全自动化的大规模攻击，目标是实现完整的云账户接管和企业级AI凭据窃取。</p>
+<h2>要点</h2>
+<ul>
+<li>攻击活动代号为“React2Shell”，由未知威胁行为体发起，旨在窃取AI基础设施的凭据并破坏云账户。</li>
+<li>攻击者在7秒内对关键管理端点进行了快速扫描，并通过请求AI模型别名确认了有效网关的存在。</li>
+<li>攻击主要利用三种技术：SSRF攻击AWS元数据服务、MCP工具端点进行代码注入以获取环境变量，以及通过HTTP授权头进行SQL注入。</li>
+<li>攻击者还反复请求'.git/config'文件，以搜集源码库信息、内部代码位置和远程URL，帮助进一步渗透开发环境。</li>
+<li>此次攻击凸显了AI网关作为高价值目标的重要性，其一旦被攻破，可能被用于运行恶意AI工作流（即LLMjacking）或出售给其他攻击者。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

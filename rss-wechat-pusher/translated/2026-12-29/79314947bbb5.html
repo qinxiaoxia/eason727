@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>恶意软件CryRaster藏身npm包SVG图标中分发64MB的CryBound RAT安装程序</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>恶意软件CryRaster藏身npm包SVG图标中分发64MB的CryBound RAT安装程序</h1>
+<p class="meta">时间：2026-12-29 00:04<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/cryraster-hides-64-mb-windows-installer.html">https://thehackernews.com/2026/12/cryraster-hides-64-mb-windows-installer.html</a></p>
+<h2>中文摘要</h2>
+<p>安全研究人员披露了一项名为CryRaster的复杂恶意软件活动，攻击者通过三个看似无害的npm包（raster-svg、raster-decode和raster-run）分阶段部署Windows远程访问木马（RAT）。这三个包均被下架。其中，'raster-svg'包内嵌有64MB的加密Windows安装程序，'raster-decode'包使用硬编码密钥进行解密，而'raster-run'作为启动器执行安装。该安装程序使用伪造证书签名，并最终部署CryBound RAT，该木马可通过MaaS模式购买，具备窃取密码、浏览器数据、Discord凭证及屏幕/摄像头/麦克风监控等38种远程指令功能。攻击利用了Apple的'隐藏我的邮箱'功能注册账户，并与巴西犯罪团伙LofyGang的历史活动存在关联。此外，该时间段内还发生了针对Adoptium CI系统的双重泄露事件，导致Temurin项目的关键CI密钥外泄。</p>
+<h2>要点</h2>
+<ul>
+<li>CryRaster恶意软件通过三个npm包分阶段部署：raster-svg（含64MB加密安装器）、raster-decode（解密）和raster-run（启动）。</li>
+<li>最终部署的CryBound RAT是一种高级版本，支持MaaS模式（每月$80），可窃取11款浏览器密码、Discord账号信息及摄像头数据。</li>
+<li>攻击者利用Apple的'隐藏我的邮箱'功能注册账户，并与巴西犯罪团伙LofyGang的活动存在命名、语言和目标上的相似性。</li>
+<li>同时发生的Adoptium CI泄露事件中，两个机器人账户将关键CI密钥泄露至GitHub公开日志，影响包括Eclipse Temurin在内的多个项目。</li>
+<li>受影响用户应立即移除相关npm包，删除已生成的安装程序，并对主机进行彻底检查以防止进一步的数据泄露。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
