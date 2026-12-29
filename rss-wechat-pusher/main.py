@@ -81,6 +81,7 @@ _SUP_SUB_FOCUS_OLD = (
 _SUP_SUB_FOCUS_NEW = (
     "https://supsub.net/feed/118f04b5-0c4b-4a3c-a139-73f582358aa1/focuses/864/rss"
 )
+_HKCERT_RSS_NEW = "https://www.hkcert.org/getrss/security-bulletin"
 
 
 def _normalize_feeds(feeds):
@@ -92,6 +93,10 @@ def _normalize_feeds(feeds):
         if "focuses/655/" in u:
             u = _SUP_SUB_FOCUS_NEW
             st = "wewe_rss"
+        low = u.lower().rstrip("/")
+        if low.endswith("hkcert.org/rss"):
+            u = _HKCERT_RSS_NEW
+            st = "rss"
         key = u.rstrip("/")
         if not u or key in seen:
             continue
