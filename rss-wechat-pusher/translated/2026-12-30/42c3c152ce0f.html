@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>QEMU虚拟机逃逸漏洞迫使VPS重启，主机提供商警告称重启仍不够安全</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>QEMU虚拟机逃逸漏洞迫使VPS重启，主机提供商警告称重启仍不够安全</h1>
+<p class="meta">时间：2026-12-30 00:07<br/>来源：feeds.feedburner.com网站<br/>原文：<a href="https://thehackernews.com/2026/12/qemu-vm-escape-flaw-forces-vps-power.html">https://thehackernews.com/2026/12/qemu-vm-escape-flaw-forces-vps-power.html</a></p>
+<h2>中文摘要</h2>
+<p>德国云服务商netcup因QEMU虚拟化软件中的严重漏洞（CVE-2026-137688）要求其VPS客户强制重启服务器。该漏洞允许拥有虚拟机管理员权限的攻击者执行宿主机代码，可能导致完全系统沦陷。由于补丁位于宿主机而非虚拟机内部，简单的虚拟机内重启无效，必须由服务商进行完整的电源循环。netcup已通过邮件通知客户，并将对未按时重启的服务器进行强制操作。此问题也影响使用QEMU的Proxmox平台。漏洞为vhost-net组件中的use-after-free内存错误，已被证明可导致代码执行。研究人员已在多个测试环境中成功利用该漏洞实现宿主机提权，但目前尚未发现公开的恶意利用活动。</p>
+<h2>要点</h2>
+<ul>
+<li>netcup要求所有VPS客户重启服务器以修复高危漏洞CVE-2026-137688，否则将被强制重启。</li>
+<li>该漏洞允许攻击者在获得虚拟机管理员权限后逃逸至宿主机并执行任意代码，可能导致完全控制。</li>
+<li>虚拟机内重启无效，必须进行完整的电源循环，因为补丁位于宿主机层面。</li>
+<li>漏洞存在于QEMU加速网络路径vhost-net中，是一个use-after-free内存缺陷，已被证实可实现代码执行。</li>
+<li>受影响的平台还包括Proxmox，其同样需要关闭虚拟机并重新启动才能应用补丁。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

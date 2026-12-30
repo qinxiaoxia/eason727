@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Scan or Attack&amp;#x3f; 51 ToolShell Requests Hit My Honeypot &amp;#x5b;Guest Diary&amp;#x5d;, (Tue, Dec 29th)</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Scan or Attack&amp;#x3f; 51 ToolShell Requests Hit My Honeypot &amp;#x5b;Guest Diary&amp;#x5d;, (Tue, Dec 29th)</h1>
+<p class="meta">时间：2026-12-29 19:22<br/>来源：isc.sans.edu网站<br/>原文：<a href="https://isc.sans.edu/diary/rss/33658">https://isc.sans.edu/diary/rss/33658</a></p>
+<h2>中文摘要</h2>
+<p>网络安全研究员Trevor Baumann在2026年11月至12月期间，通过其DShield Web蜜罐捕获了519次针对SharePoint的请求，其中51次为ToolShell漏洞利用请求。ToolShell是一个影响本地SharePoint Server的漏洞链（包含4个CVE），攻击者可借此实现代码执行。然而，分析显示这些请求并非用于实际攻击，而是由自动化扫描工具发起，目的是探测目标服务器是否已存在后门或易受攻击。最显著的发送源是IP地址220.235.41.138，该IP使用名为Nuclei的开源漏洞扫描器，其特征包括特定的X-Nuclei HTTP头和固定的标签前缀。其他请求主要由ONYPHE等互联网扫描服务发出，呈现周期性扫描行为。研究人员建议企业立即更新SharePoint并应用微软的安全指南，如启用AMSI防护、轮换机器键、检查是否存在spinstall0.aspx后门文件，并将不必要暴露于公网的服务进行网络隔离。</p>
+<h2>要点</h2>
+<ul>
+<li>ToolShell是影响本地SharePoint Server的漏洞链（含4个CVE），曾被用于部署勒索软件。</li>
+<li>蜜罐数据显示，51次ToolShell请求均来自自动化扫描工具，而非实际攻击行为。</li>
+<li>主要扫描者为IP 220.235.41.138，经分析确认其使用Nuclei漏洞扫描器进行探测。</li>
+<li>其他扫描请求来自ONYPHE等服务，表现为定期、批量的互联网范围扫描。</li>
+<li>企业应遵循微软指导：及时更新系统、启用AMSI、轮换ASP.NET机器键、隔离非必要服务以降低风险。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Vim 严重漏洞 CVE-2026-160591 允许攻击者通过恶意文本文件执行命令</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Vim 严重漏洞 CVE-2026-160591 允许攻击者通过恶意文本文件执行命令</h1>
+<p class="meta">时间：2026-12-29 17:54<br/>来源：securityaffairs.co网站<br/>原文：<a href="https://securityaffairs.com/206785/security/vim-flaw-allows-command-execution-when-opening-text-files.html">https://securityaffairs.com/206785/security/vim-flaw-allows-command-execution-when-opening-text-files.html</a></p>
+<h2>中文摘要</h2>
+<p>Vim 文本编辑器存在一个严重安全漏洞，编号为 CVE-2026-160591（CVSS评分为8.5），攻击者可利用该漏洞在用户打开特制文本文件时执行任意操作系统命令。该漏洞影响运行在 Unix-like 系统终端中的 Vim 版本，特别是低于 9.2.1608 的版本。漏洞的核心在于 Vim 中名为 'modeline' 的功能，这些特殊行原本用于在打开文件时应用特定设置。攻击者可以通过恶意 modeline 修改 Vim 对终端响应的处理方式，使其将终端自动发送的数据（如光标位置请求的回应）误认为是键盘输入，从而在无须用户手动操作的情况下触发预设的命令。此外，报告还指出 Vim 的沙箱机制存在缺陷，允许通过类似技术绕过限制，甚至在禁用 modelines 的情况下也能利用其他文件类型（如 tags 文件）进行攻击。</p>
+<h2>要点</h2>
+<ul>
+<li>CVE-2026-160591 是一个高危漏洞，允许攻击者通过特制文本文件在 Vim 中执行任意系统命令。</li>
+<li>漏洞利用需满足多个条件：使用终端版 Vim、启用默认的 modeline 功能，并且目标打开恶意文件。</li>
+<li>核心问题是 Vim 的 modeline 解析和沙箱机制存在缺陷，使得攻击者可以操控终端响应并执行恶意代码。</li>
+<li>受影响版本为 9.2.1608 之前的终端版 Vim，图形界面版本未受影响。</li>
+<li>建议所有用户立即将 Vim 升级至 9.2.1611 或更高版本以修复包括此漏洞在内的六个问题。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
