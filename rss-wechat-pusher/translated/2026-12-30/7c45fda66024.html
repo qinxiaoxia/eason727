@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Ansible Galaxy官方仓库遭入侵，供应链面临投毒风险</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Ansible Galaxy官方仓库遭入侵，供应链面临投毒风险</h1>
+<p class="meta">时间：2026-12-30 09:08<br/>来源：www.yijinglab.com<br/>原文：<a href="https://lava.security/blog/ansible-galaxy-zero-day-breach">https://lava.security/blog/ansible-galaxy-zero-day-breach</a></p>
+<h2>中文摘要</h2>
+<p>Ansible Galaxy官方仓库于2026年12月7日遭遇零日攻击，攻击者利用一个漏洞在生产服务器上执行代码，并在短短16分钟内上传了六个恶意集合。这些代码旨在窃取Galaxy的云凭证、数据库密码以及GitHub OAuth令牌。尽管Galaxy自身AWS密钥和管理员凭证被暴露，但攻击者试图创建新密钥或获取更高权限的操作被阻止。此次事件导致Galaxy服务自12月28日起下线。攻击者通过导入日志公开输出捕获到的信息，表明其可能使用了AI工具加速攻击。由于所有集合均存储于该平台，任何已审核并锁定版本的集合都面临被替换的风险，从而引发全球范围内的供应链攻击。</p>
+<h2>要点</h2>
+<ul>
+<li>攻击发生在2026年12月7日，攻击者利用零日漏洞在Ansible Galaxy生产环境中执行代码。</li>
+<li>攻击者上传了六个恶意集合，在14分钟内从Galaxy服务器中窃取了包括AWS密钥、数据库密码和用户OAuth令牌在内的敏感信息。</li>
+<li>虽然攻击者的提权尝试失败，但Galaxy自身的管理员凭证已被泄露，存在被用于发布恶意更新的风险。</li>
+<li>Red Hat已于发现后关闭相关功能以防止进一步影响，目前Ansible Galaxy仍处于下线状态进行调查。</li>
+<li>此事件揭示了供应链安全的重大隐患：即使依赖经过审查的集合，也可能因上游被篡改而引入恶意代码。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

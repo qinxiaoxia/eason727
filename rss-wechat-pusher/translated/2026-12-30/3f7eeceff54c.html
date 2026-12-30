@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Livewire框架曝严重漏洞，未认证攻击者可执行PHP代码</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Livewire框架曝严重漏洞，未认证攻击者可执行PHP代码</h1>
+<p class="meta">时间：2026-12-30 09:08<br/>来源：www.yijinglab.com<br/>原文：<a href="https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p">https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p</a></p>
+<h2>中文摘要</h2>
+<p>Laravel Livewire 框架在版本 4.3.2 至 4.4.13 中存在一个严重级别的远程代码执行漏洞 (GHSA-cj62-77f8-5j8p)，该漏洞允许未认证的攻击者通过操纵分页组件，使服务器信任其伪造的数据，并实例化任意类。攻击者可利用 Laravel 自带的类读取应用密钥、配置信息和数据库记录，最终在服务器上执行任意 PHP 代码。受影响的应用需包含使用了 WithPagination 分页 trait 的 Livewire 组件，且无需特殊配置即可被攻击。</p>
+<h2>要点</h2>
+<ul>
+<li>漏洞编号：GHSA-cj62-77f8-5j8p</li>
+<li>影响范围：Livewire 4.3.2 至 4.4.13 版本</li>
+<li>修复版本：4.4.14 及以上</li>
+<li>攻击方式：未认证攻击者利用分页组件触发服务器信任伪造数据，进而执行任意 PHP代码</li>
+<li>风险等级：严重（Critical）</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>

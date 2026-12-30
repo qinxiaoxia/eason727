@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>PaperCut修复7个漏洞，攻击者曾组合利用实现RCE</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>PaperCut修复7个漏洞，攻击者曾组合利用实现RCE</h1>
+<p class="meta">时间：2026-12-30 09:08<br/>来源：www.yijinglab.com<br/>原文：<a href="https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/">https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/</a></p>
+<h2>中文摘要</h2>
+<p>PaperCut NG/MF 发布了紧急安全更新，修复了7个严重漏洞，这些漏洞可能被组合利用实现远程代码执行（RCE）。受影响的版本包括 PaperCut NG/MF 26.x up to 26.0.7、25.x up to 25.0.14 和 24.x 及更早版本。其中，CVE-2026-160619 和 CVE-2026-160620 的 CVSS 评分为 9.2，属于“危急”级别，攻击者无需认证即可通过网络访问并完全控制服务器。其他漏洞也具有高危或中危风险。此次更新主要解决了Java反序列化、不安全的默认配置、权限验证不足和敏感信息泄露等问题。PaperCut Hive, Pocket, Mobility Print 和 Print Deploy 不受此问题影响。</p>
+<h2>要点</h2>
+<ul>
+<li>修复了7个漏洞，最高CVSS评分为9.2（危急），攻击者可组合利用实现远程代码执行（RCE）。</li>
+<li>所有 Windows、Linux 和 macOS 上的 PaperCut NG/MF 版本均受影响，需立即升级至 26.0.8 或 25.0.15。</li>
+<li>关键漏洞包括：未经身份验证的 RCE (CVE-2026-160619)、权限提升 (CVE-2026-160620)、不安全的令牌生成 (CVE-2026-150054) 等。</li>
+<li>建议在升级前做好备份，并检查升级指南以了解新版本对功能的影响。</li>
+<li>PaperCut Hive, Pocket, Mobility Print 和 Print Deploy 不受影响。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
