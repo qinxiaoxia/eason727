@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>两名奥地利学生远程劫持Starlink终端获10万美元赏金</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>两名奥地利学生远程劫持Starlink终端获10万美元赏金</h1>
+<p class="meta">时间：2026-12-30 20:25<br/>来源：securityaffairs.co网站<br/>原文：<a href="https://securityaffairs.com/206902/hacking/two-students-hack-starlink-dishes-without-physical-access.html">https://securityaffairs.com/206902/hacking/two-students-hack-starlink-dishes-without-physical-access.html</a></p>
+<h2>中文摘要</h2>
+<p>两名奥地利维也纳理工大学的学生，Georg Felber 和 Johannes Berndorfer，在 Gerfalk 研究小组的指导下，发现并利用了一个 Starlink 用户终端（星链卫星接收器）中的严重漏洞。他们仅通过网络连接就实现了对该设备的完全控制，并因此获得了 SpaceX 最高金额为 100,000 美元的奖励。该漏洞被追踪为 CVE-2026-90478，是一个内存损坏问题，允许攻击者在获得直接网络访问权限后执行远程代码和提权。研究人员通过逆向工程获取了设备固件，并找到了一个名为 `sxtftpd` 的进程中的栈溢出漏洞来实现初始突破，然后利用已知的 Linux 内核漏洞（CVE-2025-40364）绕过安全限制以获得最高权限。这项研究的意义在于它首次成功地实现了对 Starlink 终端的完整软件远程攻击，无需任何物理接触或侵入性硬件操作。SpaceX 在得知漏洞后当天便发布了修复补丁，固件版本 2026.02.25 已包含该修复。</p>
+<h2>要点</h2>
+<ul>
+<li>两名奥地利学生利用 Starlink 终端的内存损坏漏洞 (CVE-2026-90478)，实现了远程完全控制。</li>
+<li>攻击过程包括获取固件、利用栈溢出漏洞执行代码，并通过另一个内核漏洞绕开安全限制。</li>
+<li>这是首个仅需网络连接而无需物理接触即可完成的全链路远程攻击，与以往需要硬件入侵的方法不同。</li>
+<li>SpaceX 在漏洞披露当日即发布补丁进行修复，并支付了高达 100,000 美元的奖励。</li>
+<li>此次研究成果最初是欧洲航天局项目的一部分，展示了学术研究在现实世界网络安全中的重要应用。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
