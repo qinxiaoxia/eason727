@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Datadog：员工凭据泄露致合作伙伴网络 API 与应用密钥被未授权访问</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+margin:0;padding:20px 18px 48px;line-height:1.65;color:#1a1a1a;background:#fafafa;max-width:720px}
+h1{font-size:1.25rem;margin:0 0 12px;line-height:1.4}
+.meta{font-size:.9rem;color:#555;margin:0 0 20px}
+.meta a{color:#06c;word-break:break-all}
+h2{font-size:1.05rem;margin:22px 0 10px;border-left:3px solid #1a6fb5;padding-left:8px}
+p{margin:0 0 12px;white-space:pre-wrap}
+ul{margin:0;padding-left:1.2em}
+li{margin:6px 0}
+.foot{margin-top:28px;font-size:.8rem;color:#888}
+</style>
+</head>
+<body>
+<h1>Datadog：员工凭据泄露致合作伙伴网络 API 与应用密钥被未授权访问</h1>
+<p class="meta">时间：2026-12-31 12:00<br/>来源：skylancesecurity.com<br/>原文：<a href="https://skylancesecurity.com/zh/briefings/global-2026-12-31-datadog-partner-breach">https://skylancesecurity.com/zh/briefings/global-2026-12-31-datadog-partner-breach</a></p>
+<h2>中文摘要</h2>
+<p>云可观测性平台 Datadog 在 2026 年 12 月 29 日发现一起安全事件，一名员工凭据泄露导致未授权第三方访问其合作伙伴网络（Datadog Partner Network）的密钥管理系统。攻击者读取了部分受影响合作伙伴的有限数据，包括 API 密钥、应用密钥、组织设置及用户姓名与邮箱。Datadog 已于 12 月 31 日发布官方通告，并向相关伙伴发出通知。公司确认普通商业客户、后端基础设施及 GovCloud 客户均未受影响。受影响的合作伙伴需立即轮换所有 API 密钥以防止潜在滥用风险。</p>
+<h2>要点</h2>
+<ul>
+<li>起因：一名 Datadog 员工凭据泄露，导致未授权访问其内部密钥管理系统。</li>
+<li>影响范围：仅限少数 Datadog 转售与集成合作伙伴组织，未波及普通商业客户、后端或 GovCloud 客户。</li>
+<li>泄露内容：API 密钥、应用密钥、组织配置、用户姓名及电子邮箱，未发现账户被篡改。</li>
+<li>应对措施：已移除非法访问权限、吊销受影响密钥并封锁涉事 IP；要求涉事伙伴立即轮换全部 API 密钥。</li>
+<li>后续风险：存在下游凭据滥用或定向钓鱼的风险，建议受影响方核查日志并清理共享密钥。</li>
+</ul>
+<p class="foot">由 RSS 推送机器人自动生成，仅供内部快速阅读；细节以原文为准。</p>
+</body>
+</html>
